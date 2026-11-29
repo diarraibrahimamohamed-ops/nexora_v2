@@ -256,11 +256,16 @@ def ensure_schema() -> None:
                 with engine.begin() as conn:
                     conn.execute(text(sql))
             except Exception as exc:
-                logger.error("Phytochemistry audit schema patch failed (%s): %s", sql[:120], exc)
-                if not settings.DEBUG:
-                    raise RuntimeError(
-                        "N3XORA phytochemistry audit schema initialization failed."
-                    ) from exc
+                logger.exception(
+                    "Phytochemistry audit schema patch failed (%s); refusing startup",
+                    sql[:120],
+                )
+                # Audit identity and independent-review constraints are part of
+                # the data-integrity boundary. DEBUG must never bypass them:
+                # serving requests against a partially reconciled schema is unsafe.
+                raise RuntimeError(
+                    "N3XORA phytochemistry audit schema initialization failed."
+                ) from exc
 
 
 def bootstrap_admin() -> None:
