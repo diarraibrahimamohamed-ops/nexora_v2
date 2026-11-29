@@ -155,6 +155,8 @@ class PhytochemicalOccurrenceEvidence(Base):
                         name="ck_phytochem_occurrence_evidence_type"),
         CheckConstraint("review_status IN ('pending_review','accepted','rejected','insufficient')",
                         name="ck_phytochem_occurrence_review_status"),
+        CheckConstraint("created_by IS NULL OR reviewed_by IS NULL OR created_by <> reviewed_by",
+                        name="ck_phytochem_occurrence_independent_review"),
         CheckConstraint("(measurement_value IS NULL AND measurement_unit IS NULL) OR (measurement_value IS NOT NULL AND measurement_unit IS NOT NULL)",
                         name="ck_phytochem_occurrence_measurement_pair"),
         CheckConstraint("measurement_value IS NULL OR measurement_value > 0",
