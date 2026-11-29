@@ -5,11 +5,26 @@ from app.api.v1.phytochemistry import router as phytochemistry_router
 from app.models.phytochemistry import (
     PhytochemicalCandidate, PhytochemicalOccurrenceEvidence, TaxonResolution,
 )
+from app.models.user import User
 from app.services.phytochemistry_catalog import IMPORTED, OCCURRENCE_VERIFIED
 from app.services.phytochemical_occurrence import (
     OccurrenceEvidenceError, create_occurrence_evidence, review_occurrence_evidence,
 )
 import pytest
+
+
+def independent_reviewer(db):
+    reviewer = User(
+        username="occurrence_reviewer",
+        email="occurrence-reviewer@nexora.test",
+        password="test-hash",
+        status="active",
+        is_admin=True,
+    )
+    db.add(reviewer)
+    db.commit()
+    db.refresh(reviewer)
+    return reviewer
 
 
 def candidate_row(db):
@@ -97,8 +112,9 @@ def test_accepting_evidence_updates_occurrence_but_not_identity(db):
         created_by=None,
     )
     db.commit()
+    reviewer = independent_reviewer(db)
     review_occurrence_evidence(
-        db, evidence, decision="accept", reviewer_id=None,
+        db, evidence, decision="accept", reviewer_id=reviewer.id,
         reviewer_label="curator@example.org",
         rationale="Primary source and reported plant part reviewed and accepted.",
     )
@@ -138,8 +154,9 @@ def test_rejection_does_not_change_candidate_occurrence_status(db):
         created_by=None,
     )
     db.commit()
+    reviewer = independent_reviewer(db)
     review_occurrence_evidence(
-        db, evidence, decision="reject", reviewer_id=None, reviewer_label="curator",
+        db, evidence, decision="reject", reviewer_id=reviewer.id, reviewer_label="curator",
         rationale="The cited source does not support the stated plant part.",
     )
     db.commit()
@@ -160,9 +177,10 @@ def test_evidence_content_is_integrity_checked_before_review(db):
     )
     db.commit()
     evidence.evidence_statement = "Altered after evidence registration."
+    reviewer = independent_reviewer(db)
     with pytest.raises(OccurrenceEvidenceError):
         review_occurrence_evidence(
-            db, evidence, decision="accept", reviewer_id=None, reviewer_label="curator",
+            db, evidence, decision="accept", reviewer_id=reviewer.id, reviewer_label="curator",
             rationale="An attempted integrity check of the evidence statement.",
         )
 
@@ -192,8 +210,9 @@ def test_numeric_measurement_hash_survives_database_round_trip(db):
     )
     db.commit()
     db.refresh(evidence)
+    reviewer = independent_reviewer(db)
     review_occurrence_evidence(
-        db, evidence, decision="accept", reviewer_id=None, reviewer_label="curator",
+        db, evidence, decision="accept", reviewer_id=reviewer.id, reviewer_label="curator",
         rationale="The cited quantitative source and its units were checked independently.",
     )
     db.commit()
