@@ -704,6 +704,30 @@ jobs:
           occurrence_audit_constraint_check="$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT COUNT(*) = 1 FROM pg_constraint WHERE conrelid = 'phytochem_occurrence_evidence'::regclass AND conname = 'ck_phytochem_occurrence_independent_review'")"
           test "$occurrence_audit_constraint_check" = "t"
 
+          # A valid literature record is accepted by the relational schema.
+          docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres -d nexora_ci <<'SQL'
+          INSERT INTO phytochem_candidates DEFAULT VALUES RETURNING id AS candidate_id \gset
+          INSERT INTO phytochem_taxon_resolutions(
+              candidate_id, requested_name, provider, checklist_key, dataset_doi,
+              dataset_version, source_url, response_sha256
+          ) VALUES (
+              :candidate_id, 'Coffea arabica', 'GBIF ChecklistBank Species Match API v2 / WCVP',
+              'f382f0ce-323a-4091-bb9f-add557f3a9a2', '10.15468/6h8ucr',
+              'WCVP v16 (2026-06-04)', 'https://api.gbif.org/v2/species/match',
+              repeat('a', 64)
+          ) RETURNING id AS taxon_resolution_id \gset
+          INSERT INTO phytochem_occurrence_evidence(
+              candidate_id, taxon_resolution_id, evidence_type, plant_part,
+              source_reference, evidence_statement, evidence_sha256
+          ) VALUES (
+              :candidate_id, :taxon_resolution_id, 'literature_report', 'leaves',
+              'https://doi.org/10.1234/example',
+              'A primary source reports this plant-compound occurrence.',
+              repeat('b', 64)
+          );
+          SQL
+          test "$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT review_status || ':' || evidence_type FROM phytochem_occurrence_evidence WHERE evidence_type = 'literature_report' ORDER BY id DESC LIMIT 1")" = "pending_review:literature_report"
+
           # The DB must reject direct self-review and allow an independent reviewer.
           docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres -d nexora_ci <<'SQL'
           DO $occurrence_audit$
@@ -762,30 +786,6 @@ jobs:
           test "$audit_schema_check" = "t"
           test "$audit_fk_check" = "t"
           test "$audit_constraint_check" = "t"
-
-          # A valid literature record is accepted by the relational schema.
-          docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres -d nexora_ci <<'SQL'
-          INSERT INTO phytochem_candidates DEFAULT VALUES RETURNING id AS candidate_id \gset
-          INSERT INTO phytochem_taxon_resolutions(
-              candidate_id, requested_name, provider, checklist_key, dataset_doi,
-              dataset_version, source_url, response_sha256
-          ) VALUES (
-              :candidate_id, 'Coffea arabica', 'GBIF ChecklistBank Species Match API v2 / WCVP',
-              'f382f0ce-323a-4091-bb9f-add557f3a9a2', '10.15468/6h8ucr',
-              'WCVP v16 (2026-06-04)', 'https://api.gbif.org/v2/species/match',
-              repeat('a', 64)
-          ) RETURNING id AS taxon_resolution_id \gset
-          INSERT INTO phytochem_occurrence_evidence(
-              candidate_id, taxon_resolution_id, evidence_type, plant_part,
-              source_reference, evidence_statement, evidence_sha256
-          ) VALUES (
-              :candidate_id, :taxon_resolution_id, 'literature_report', 'leaves',
-              'https://doi.org/10.1234/example',
-              'A primary source reports this plant-compound occurrence.',
-              repeat('b', 64)
-          );
-          SQL
-          test "$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT review_status || ':' || evidence_type FROM phytochem_occurrence_evidence WHERE evidence_type = 'literature_report' ORDER BY id DESC LIMIT 1")" = "pending_review:literature_report"
 
           # Database-level independent-review constraint must reject self-review.
           docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres -d nexora_ci <<'SQL'
