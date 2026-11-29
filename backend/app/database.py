@@ -251,21 +251,26 @@ def ensure_schema() -> None:
             END
             $migration$""",
         )
-        for sql in audit_statements:
-            try:
-                with engine.begin() as conn:
-                    conn.execute(text(sql))
-            except Exception as exc:
-                logger.exception(
-                    "Phytochemistry audit schema patch failed (%s); refusing startup",
-                    sql[:120],
-                )
-                # Audit identity and independent-review constraints are part of
-                # the data-integrity boundary. DEBUG must never bypass them:
-                # serving requests against a partially reconciled schema is unsafe.
-                raise RuntimeError(
-                    "N3XORA phytochemistry audit schema initialization failed."
-                ) from exc
+        current_sql = "acquire phytochemistry audit schema lock"
+        try:
+            # Multiple API workers may start together during a deployment. Keep
+            # the reconciliation atomic and serialize it across processes so
+            # two workers cannot both observe a missing CHECK and race to add it.
+            with engine.begin() as conn:
+                conn.execute(text("SELECT pg_advisory_xact_lock(193615621, 120019)"))
+                for current_sql in audit_statements:
+                    conn.execute(text(current_sql))
+        except Exception as exc:
+            logger.exception(
+                "Phytochemistry audit schema patch failed (%s); refusing startup",
+                current_sql[:120],
+            )
+            # Audit identity and independent-review constraints are part of
+            # the data-integrity boundary. DEBUG must never bypass them:
+            # serving requests against a partially reconciled schema is unsafe.
+            raise RuntimeError(
+                "N3XORA phytochemistry audit schema initialization failed."
+            ) from exc
 
 
 def bootstrap_admin() -> None:
