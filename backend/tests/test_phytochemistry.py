@@ -274,6 +274,22 @@ def test_taxonomy_lookup_does_not_verify_occurrence_without_explicit_curator_att
     assert candidate.occurrence_status != OCCURRENCE_VERIFIED
 
 
+def test_legacy_occurrence_verification_cannot_bypass_evidence_review():
+    from app.services.phytochemistry_catalog import CurationError
+
+    candidate = PhytochemicalCandidate(
+        name_raw="Caffeine", library_source="MANUAL", source_row="legacy-occurrence",
+        accepted_taxon="Coffea arabica", taxon_identifier="WCVP:coffee-1",
+        taxonomy_resolution_source="WCVP_VIA_GBIF_CHECKLISTBANK",
+    )
+    with pytest.raises(CurationError, match="create_occurrence_evidence"):
+        verify_occurrence(
+            candidate, "Coffea arabica", "https://doi.org/10.1234/example",
+            True, "curator", "A legacy direct approval must be blocked.",
+        )
+    assert candidate.occurrence_status != OCCURRENCE_VERIFIED
+
+
 def test_taxonomy_and_occurrence_attestation_are_separate_from_identity(monkeypatch):
     class Response:
         def raise_for_status(self):
@@ -291,12 +307,13 @@ def test_taxonomy_and_occurrence_attestation_are_separate_from_identity(monkeypa
         taxonomy_resolution_source="WCVP_VIA_GBIF_CHECKLISTBANK",
         taxonomy_cache_sha256="a" * 64, identity_status=IMPORTED,
     )
-    result = verify_occurrence(
-        candidate, "Coffea arabica", "https://doi.org/10.1234/example",
-        True, "curator", "Reviewed source for the reported plant-compound occurrence.",
-    )
-    assert result["verified"] is True
-    assert candidate.occurrence_status == OCCURRENCE_VERIFIED
+    from app.services.phytochemistry_catalog import CurationError
+    with pytest.raises(CurationError, match="create_occurrence_evidence"):
+        verify_occurrence(
+            candidate, "Coffea arabica", "https://doi.org/10.1234/example",
+            True, "curator", "Reviewed source for the reported plant-compound occurrence.",
+        )
+    assert candidate.occurrence_status != OCCURRENCE_VERIFIED
     assert candidate.identity_status == IMPORTED  # taxonomy does not verify chemistry
     assert candidate.taxonomy_resolution_source == "WCVP_VIA_GBIF_CHECKLISTBANK"
     assert len(candidate.taxonomy_cache_sha256) == 64

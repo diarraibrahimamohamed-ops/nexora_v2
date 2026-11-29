@@ -333,11 +333,13 @@ def review_occurrence_evidence(
     rationale = (rationale or "").strip()
     if decision not in {"accept", "reject", "insufficient"}:
         raise OccurrenceEvidenceError("Décision attendue: accept, reject ou insufficient.")
-    if not reviewer_label or len(rationale) < 10:
-        raise OccurrenceEvidenceError("Identité du réviseur et justification d'au moins 10 caractères requises.")
+    if reviewer_id is None or not reviewer_label or len(rationale) < 10:
+        raise OccurrenceEvidenceError(
+            "Un compte réviseur authentifié et une justification d'au moins 10 caractères sont requis."
+        )
     if row.review_status != "pending_review":
         raise OccurrenceEvidenceError("Cette preuve n'est plus en attente de revue.")
-    if reviewer_id is not None and row.created_by is not None and reviewer_id == row.created_by:
+    if row.created_by is not None and reviewer_id == row.created_by:
         raise OccurrenceEvidenceError("La revue doit être indépendante : le créateur ne peut pas approuver sa propre preuve.")
     current_hash = hashlib.sha256(_canonical_json(_evidence_payload(row)).encode("utf-8")).hexdigest()
     if current_hash != row.evidence_sha256:

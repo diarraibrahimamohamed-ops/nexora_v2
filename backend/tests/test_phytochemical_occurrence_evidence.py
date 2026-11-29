@@ -5,11 +5,28 @@ from app.api.v1.phytochemistry import router as phytochemistry_router
 from app.models.phytochemistry import (
     PhytochemicalCandidate, PhytochemicalOccurrenceEvidence, TaxonResolution,
 )
+from app.models.user import User
 from app.services.phytochemistry_catalog import IMPORTED, OCCURRENCE_VERIFIED
 from app.services.phytochemical_occurrence import (
     OccurrenceEvidenceError, create_occurrence_evidence, review_occurrence_evidence,
 )
 import pytest
+from uuid import uuid4
+
+
+def independent_reviewer(db):
+    suffix = uuid4().hex
+    reviewer = User(
+        username=f"occurrence_reviewer_{suffix}",
+        email=f"occurrence-reviewer-{suffix}@nexora.test",
+        password="test-hash",
+        status="active",
+        is_admin=True,
+    )
+    db.add(reviewer)
+    db.commit()
+    db.refresh(reviewer)
+    return reviewer
 
 
 def candidate_row(db):
@@ -97,8 +114,9 @@ def test_accepting_evidence_updates_occurrence_but_not_identity(db):
         created_by=None,
     )
     db.commit()
+    reviewer = independent_reviewer(db)
     review_occurrence_evidence(
-        db, evidence, decision="accept", reviewer_id=None,
+        db, evidence, decision="accept", reviewer_id=reviewer.id,
         reviewer_label="curator@example.org",
         rationale="Primary source and reported plant part reviewed and accepted.",
     )
@@ -138,8 +156,9 @@ def test_rejection_does_not_change_candidate_occurrence_status(db):
         created_by=None,
     )
     db.commit()
+    reviewer = independent_reviewer(db)
     review_occurrence_evidence(
-        db, evidence, decision="reject", reviewer_id=None, reviewer_label="curator",
+        db, evidence, decision="reject", reviewer_id=reviewer.id, reviewer_label="curator",
         rationale="The cited source does not support the stated plant part.",
     )
     db.commit()
@@ -160,9 +179,10 @@ def test_evidence_content_is_integrity_checked_before_review(db):
     )
     db.commit()
     evidence.evidence_statement = "Altered after evidence registration."
+    reviewer = independent_reviewer(db)
     with pytest.raises(OccurrenceEvidenceError):
         review_occurrence_evidence(
-            db, evidence, decision="accept", reviewer_id=None, reviewer_label="curator",
+            db, evidence, decision="accept", reviewer_id=reviewer.id, reviewer_label="curator",
             rationale="An attempted integrity check of the evidence statement.",
         )
 
@@ -192,8 +212,9 @@ def test_numeric_measurement_hash_survives_database_round_trip(db):
     )
     db.commit()
     db.refresh(evidence)
+    reviewer = independent_reviewer(db)
     review_occurrence_evidence(
-        db, evidence, decision="accept", reviewer_id=None, reviewer_label="curator",
+        db, evidence, decision="accept", reviewer_id=reviewer.id, reviewer_label="curator",
         rationale="The cited quantitative source and its units were checked independently.",
     )
     db.commit()
@@ -212,6 +233,34 @@ def test_taxonomy_resolution_collection_route_is_not_shadowed_by_candidate_detai
     ]
     assert len(matching) == 1
     assert matching[0].endpoint.__name__ == "list_taxonomy_resolutions"
+
+
+def test_occurrence_evidence_requires_authenticated_reviewer(db):
+    candidate = candidate_row(db)
+    resolution = accepted_resolution(db, candidate)
+    evidence = create_occurrence_evidence(
+        db,
+        candidate_id=candidate.id,
+        taxon_resolution_id=resolution.id,
+        evidence_type="literature_report",
+        plant_part="feuilles",
+        source_reference="https://doi.org/10.1234/missing-reviewer",
+        evidence_statement="The primary source documents the compound in these leaves.",
+        created_by=None,
+    )
+    db.commit()
+
+    with pytest.raises(OccurrenceEvidenceError, match="compte réviseur authentifié"):
+        review_occurrence_evidence(
+            db,
+            evidence,
+            decision="accept",
+            reviewer_id=None,
+            reviewer_label="anonymous-curator",
+            rationale="A reviewer identity must be persisted for approval.",
+        )
+
+    assert evidence.review_status == "pending_review"
 
 
 def test_occurrence_evidence_creator_cannot_approve_their_own_claim(db):
