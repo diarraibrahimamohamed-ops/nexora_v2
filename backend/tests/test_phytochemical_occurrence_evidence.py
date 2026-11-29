@@ -11,12 +11,14 @@ from app.services.phytochemical_occurrence import (
     OccurrenceEvidenceError, create_occurrence_evidence, review_occurrence_evidence,
 )
 import pytest
+from uuid import uuid4
 
 
 def independent_reviewer(db):
+    suffix = uuid4().hex
     reviewer = User(
-        username="occurrence_reviewer",
-        email="occurrence-reviewer@nexora.test",
+        username=f"occurrence_reviewer_{suffix}",
+        email=f"occurrence-reviewer-{suffix}@nexora.test",
         password="test-hash",
         status="active",
         is_admin=True,
