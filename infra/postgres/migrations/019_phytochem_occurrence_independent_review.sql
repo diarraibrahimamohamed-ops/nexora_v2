@@ -31,35 +31,30 @@ BEGIN
             FOREIGN KEY (reviewed_by_user_id) REFERENCES users(id) ON DELETE SET NULL;
     END IF;
 
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conname = 'ck_phytochem_taxon_resolution_independent_review'
-          AND conrelid = 'phytochem_taxon_resolutions'::regclass
-    ) THEN
-        ALTER TABLE phytochem_taxon_resolutions
-            ADD CONSTRAINT ck_phytochem_taxon_resolution_independent_review
-            CHECK (
-                created_by IS NULL
-                OR reviewed_by_user_id IS NULL
-                OR created_by <> reviewed_by_user_id
-            );
-    END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conname = 'ck_phytochem_occurrence_independent_review'
-          AND conrelid = 'phytochem_occurrence_evidence'::regclass
-    ) THEN
-        ALTER TABLE phytochem_occurrence_evidence
-            ADD CONSTRAINT ck_phytochem_occurrence_independent_review
-            CHECK (
-                created_by IS NULL
-                OR reviewed_by IS NULL
-                OR created_by <> reviewed_by
-            );
-    END IF;
 END
 $migration$;
+
+-- Rebuild these two named CHECK constraints deterministically. This also repairs
+-- installations where a same-named constraint exists with a stale definition.
+ALTER TABLE phytochem_taxon_resolutions
+    DROP CONSTRAINT IF EXISTS ck_phytochem_taxon_resolution_independent_review;
+ALTER TABLE phytochem_taxon_resolutions
+    ADD CONSTRAINT ck_phytochem_taxon_resolution_independent_review
+    CHECK (
+        created_by IS NULL
+        OR reviewed_by_user_id IS NULL
+        OR created_by <> reviewed_by_user_id
+    );
+
+ALTER TABLE phytochem_occurrence_evidence
+    DROP CONSTRAINT IF EXISTS ck_phytochem_occurrence_independent_review;
+ALTER TABLE phytochem_occurrence_evidence
+    ADD CONSTRAINT ck_phytochem_occurrence_independent_review
+    CHECK (
+        created_by IS NULL
+        OR reviewed_by IS NULL
+        OR created_by <> reviewed_by
+    );
 
 CREATE INDEX IF NOT EXISTS ix_phytochem_taxon_resolution_created_by
     ON phytochem_taxon_resolutions(created_by);
