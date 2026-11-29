@@ -233,6 +233,34 @@ def test_taxonomy_resolution_collection_route_is_not_shadowed_by_candidate_detai
     assert matching[0].endpoint.__name__ == "list_taxonomy_resolutions"
 
 
+def test_occurrence_evidence_requires_authenticated_reviewer(db):
+    candidate = candidate_row(db)
+    resolution = accepted_resolution(db, candidate)
+    evidence = create_occurrence_evidence(
+        db,
+        candidate_id=candidate.id,
+        taxon_resolution_id=resolution.id,
+        evidence_type="literature_report",
+        plant_part="feuilles",
+        source_reference="https://doi.org/10.1234/missing-reviewer",
+        evidence_statement="The primary source documents the compound in these leaves.",
+        created_by=None,
+    )
+    db.commit()
+
+    with pytest.raises(OccurrenceEvidenceError, match="compte réviseur authentifié"):
+        review_occurrence_evidence(
+            db,
+            evidence,
+            decision="accept",
+            reviewer_id=None,
+            reviewer_label="anonymous-curator",
+            rationale="A reviewer identity must be persisted for approval.",
+        )
+
+    assert evidence.review_status == "pending_review"
+
+
 def test_occurrence_evidence_creator_cannot_approve_their_own_claim(db):
     candidate = candidate_row(db)
     resolution = accepted_resolution(db, candidate)
