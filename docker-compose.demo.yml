@@ -37,7 +37,12 @@ services:
       - .env.demo.local
     environment:
       PYTHONPATH: /app
+      ENVIRONMENT: demo
       DEBUG: "true"
+    volumes:
+      - ./backend:/app
+      - ./storage-demo:/storage
+    user: "${DEMO_UID:-1000}:${DEMO_GID:-1000}"
 
 
   demo-seed:
@@ -57,10 +62,10 @@ services:
       N3XORA_BASE_URL: http://api:8000
       DEMO_USER_EMAIL: ${DEMO_USER_EMAIL:-demo@nexora.test}
       DEMO_USER_NAME: ${DEMO_USER_NAME:-demo}
-      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-demo-password-change-me}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?prepare .env.demo.local first}
     volumes:
       - ./backend:/app
-    user: "1000:1000"
+    user: "${DEMO_UID:-1000}:${DEMO_GID:-1000}"
     depends_on:
       api:
         condition: service_healthy
