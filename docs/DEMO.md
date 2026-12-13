@@ -7,7 +7,7 @@ to open.
 
 ## Requirements
 
-- Docker Engine 24+ and Docker Compose v2.24+ (`docker compose version`)
+- Docker Engine 24+ and Docker Compose v2.24.4+ (`!override` support) (`docker compose version`)
 - `curl`, `make`
 - ~4 GB of free RAM and ~3 GB of disk for the API image
 
