@@ -207,7 +207,7 @@ def main() -> int:
     print()
     print("  Compte de démonstration")
     print(f"    e-mail   : {EMAIL}")
-    print(f"    mot de passe : {PASSWORD}")
+    print("    mot de passe : consulter DEMO_USER_PASSWORD dans .env.demo.local (non affiché dans les logs)")
     print()
     print(f"  Étude          : #{study_id}{' (créée)' if created else ' (existante)'}")
     print(f"  Ligands validés: {reference['ligands_total']}")
