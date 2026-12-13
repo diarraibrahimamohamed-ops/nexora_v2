@@ -22,6 +22,7 @@ Entries describe repository changes and do not imply experimental or clinical va
 - Require independent active-administrator decisions for Research study data approval and computational completion, retaining the legacy study FSM and audit timeline.
 
 ### Bioinformatics
+- Expose `input_manifest_integrity` from the asynchronous sequence-status endpoint as a backwards-compatible alias, distinguishing verified, legacy-unsealed, invalid and absent manifests; add regression coverage for all four states.
 - Route sequence analyses above 50,000 bases through the transactional outbox and a dedicated single-concurrency Celery analysis worker; persist source sequence records and enqueue only database identifiers rather than raw sequence payloads.
 - Make the asynchronous sequence worker reuse the canonical chunking and frame-carry implementation and persist a versioned SHA-256 scientific analysis manifest with input/output hashes, exact parameters and Celery execution metadata.
 - Add a persisted AfriBio-Core pairwise alignment workflow with allow-listed Celery/Research workflow steps, persisted query/reference records, output validation and a sealed scientific provenance manifest; expose source record identifiers/hashes and the analysis provenance through the workflow status endpoint.

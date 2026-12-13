@@ -308,6 +308,11 @@ def get_async_sequence_status(
         "mode": data.get("mode"),
         "input_sequence_sha256": data.get("input_sequence_sha256"),
         "scientific_input_manifest": data.get("scientific_input_manifest"),
+        # Compatibility alias for clients consuming the async status endpoint.
+        "input_manifest_integrity": manifest_integrity_status(
+            data.get("scientific_input_manifest"),
+            expected_type="scientific_analysis_input",
+        ),
         "scientific_provenance": data.get("scientific_provenance"),
         "scientific_output_sha256": data.get("scientific_output_sha256"),
         "manifest_integrity": {
