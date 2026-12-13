@@ -110,6 +110,48 @@ def require_path(base: Path, value: str, label: str) -> Path:
     return p
 
 
+def verify_locked_inputs(manifest: dict[str, Any], dataset_root: Path) -> None:
+    """Fail closed if any frozen receptor, CSV, ligand path or bytes changed."""
+    root = dataset_root.resolve()
+    if manifest.get("phase") != "11" or manifest.get("status") != "LOCKED":
+        raise ValueError("Phase 11 requires a LOCKED phase-11 manifest")
+    if Path(str(manifest.get("dataset_root", ""))).resolve() != root:
+        raise ValueError("dataset_root differs from the path frozen in the manifest")
+    targets = manifest.get("targets")
+    if not isinstance(targets, list) or not targets:
+        raise ValueError("locked manifest has no targets")
+    for target in targets:
+        target_id = str(target.get("target", ""))
+        receptor = require_path(root, target["receptor_pdbqt"], f"receptor {target_id}")
+        ligands_csv = require_path(root, target["ligands_csv"], f"ligands {target_id}")
+        for path, label in ((receptor, "receptor"), (ligands_csv, "ligands CSV")):
+            try:
+                path.relative_to(root)
+            except ValueError as exc:
+                raise ValueError(f"{target_id}: {label} path escapes dataset root") from exc
+        if sha256_file(receptor) != target.get("receptor_sha256"):
+            raise ValueError(f"{target_id}: receptor SHA-256 mismatch")
+        if sha256_file(ligands_csv) != target.get("ligands_csv_sha256"):
+            raise ValueError(f"{target_id}: ligand CSV SHA-256 mismatch")
+        with ligands_csv.open(newline="", encoding="utf-8") as stream:
+            rows = list(csv.DictReader(stream))
+        frozen = target.get("ligand_inputs")
+        if not isinstance(frozen, list) or len(rows) != len(frozen):
+            raise ValueError(f"{target_id}: frozen ligand inventory differs from CSV")
+        for row, item in zip(rows, frozen, strict=True):
+            if (str(row.get("ligand_id", "")).strip() != item.get("ligand_id")
+                    or str(row.get("active", "")).strip() != item.get("active")
+                    or str(row.get("pdbqt", "")).strip() != item.get("pdbqt")):
+                raise ValueError(f"{target_id}: ligand inventory order/content changed")
+            ligand = require_path(root, str(item["pdbqt"]), f"ligand {target_id}/{item['ligand_id']}")
+            try:
+                ligand.relative_to(root)
+            except ValueError as exc:
+                raise ValueError(f"{target_id}/{item['ligand_id']}: ligand path escapes dataset root") from exc
+            if sha256_file(ligand) != item.get("pdbqt_sha256"):
+                raise ValueError(f"{target_id}/{item['ligand_id']}: PDBQT SHA-256 mismatch")
+
+
 def parse_version(vina: str) -> str:
     proc = subprocess.run([vina, "--version"], capture_output=True, text=True, check=False)
     text = (proc.stdout + proc.stderr).strip()
@@ -207,7 +249,8 @@ def main() -> int:
     if actual_version != expected_version:
         raise SystemExit(f"Vina version mismatch: expected {expected_version}, got {actual_version}")
 
-    dataset_root = (manifest_path.parent / manifest["dataset_root"]).resolve()
+    dataset_root = Path(manifest["dataset_root"]).resolve()
+    verify_locked_inputs(manifest, dataset_root)
     targets = manifest.get("targets")
     if not isinstance(targets, list) or not targets:
         raise SystemExit("manifest.targets must be a non-empty list")
