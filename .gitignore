@@ -5,6 +5,7 @@ __pycache__/
 venv/
 env/
 .env
+.env.demo.local
 !.env.example
 storage/
 .pytest_cache/
