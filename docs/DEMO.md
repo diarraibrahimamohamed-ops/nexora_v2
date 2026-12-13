@@ -7,7 +7,7 @@ to open.
 
 ## Requirements
 
-- Docker Engine 24+ with the Compose v2 plugin (`docker compose version`)
+- Docker Engine 24+ and Docker Compose v2.24+ (`docker compose version`)
 - `curl`, `make`
 - ~4 GB of free RAM and ~3 GB of disk for the API image
 
@@ -63,7 +63,7 @@ result.
 make demo-logs    # follow logs
 make demo-seed    # replay the idempotent preparation pass
 make demo-down    # stop, keep the PostgreSQL volume
-make demo-reset   # stop and delete the volume (next run re-applies init.sql)
+make demo-reset   # stop and delete only the isolated demo PostgreSQL volume
 ```
 
 ## Without `make`
