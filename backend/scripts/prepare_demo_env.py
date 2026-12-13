@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Prepare the private, ignored secrets file for the local demo stack."""
 
+import sys
 from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT / "backend"))
 
 from app.demo_environment import ensure_demo_env_file
 
 
 def main() -> int:
-    repo_root = Path(__file__).resolve().parents[2]
-    target = repo_root / ".env.demo.local"
+    target = REPO_ROOT / ".env.demo.local"
     created = ensure_demo_env_file(target)
     if created:
         print(f"Created private demo secrets file: {target}")
