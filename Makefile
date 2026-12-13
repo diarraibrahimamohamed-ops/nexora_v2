@@ -30,11 +30,10 @@ demo-env: ## Génère les secrets locaux de démonstration (ignorés par Git)
 	@python backend/scripts/prepare_demo_env.py
 
 demo: demo-env ## Démarre la pile de démonstration et affiche l'URL à ouvrir
-	@echo "==> Préparation du répertoire de stockage partagé"
-	@# Les conteneurs tournent en UID 1000 : le volume lié doit être inscriptible
-	@# par cet UID quel que soit l'utilisateur de l'hôte (poste ou runner CI).
-	@install -d -m 0770 storage/uploads storage/results storage/temp storage/african_libs \
-		storage/lcmsms storage/offline_packages storage/reference/amrfinder
+	@echo "==> Préparation du répertoire de stockage isolé de démonstration"
+	@# Le générateur .env.demo.local fixe UID/GID du conteneur à ceux de l'utilisateur local.
+	@install -d -m 0770 storage-demo/uploads storage-demo/results storage-demo/temp storage-demo/african_libs \
+		storage-demo/lcmsms storage-demo/offline_packages storage-demo/reference/amrfinder
 	@echo "==> Construction et démarrage (api, db, redis, nginx)"
 	@$(DEMO_COMPOSE) up -d --build
 	@echo "==> Attente de $(DEMO_URL)/api/v1/health"
@@ -53,8 +52,8 @@ demo: demo-env ## Démarre la pile de démonstration et affiche l'URL à ouvrir
 	@$(DEMO_COMPOSE) --profile demo run --rm demo-seed
 
 demo-up: demo-env ## Démarre la pile de démonstration sans la passe de préparation
-	@install -d -m 0770 storage/uploads storage/results storage/temp storage/african_libs \
-		storage/lcmsms storage/offline_packages storage/reference/amrfinder
+	@install -d -m 0770 storage-demo/uploads storage-demo/results storage-demo/temp storage-demo/african_libs \
+		storage-demo/lcmsms storage-demo/offline_packages storage-demo/reference/amrfinder
 	@$(DEMO_COMPOSE) up -d --build
 
 demo-seed: demo-env ## Rejoue la passe de préparation (idempotente)
