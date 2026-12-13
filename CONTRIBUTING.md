@@ -44,3 +44,11 @@ The Docker image installs the AMRFinderPlus binary. Its reference database is in
 ## Pull request expectations
 
 Describe risk, tests, migration/deployment effects and user-visible behavior. CI must pass before merge. Ordinary CI tests should mock external provider calls rather than require real API keys.
+
+## Review and merge protocol
+
+- One branch and one pull request per subject. Unrelated refactors go in their own pull request.
+- CI must be green on the latest commit before merge. A red run is not "probably flaky": reproduce it locally first.
+- A reviewer other than the author reads the diff before merge. The author does not self-approve.
+- Merge is a squash, with a conventional commit subject, and the change is recorded in `CHANGELOG.md`.
+- The pull request template carries the checklist; the code of conduct is [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).

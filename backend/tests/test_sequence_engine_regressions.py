@@ -142,5 +142,7 @@ def test_async_sequence_status_exposes_input_manifest_integrity(db):
         response = get_async_sequence_status(analysis.id, db, None)
 
         assert response["input_manifest_integrity"] == expected
+        assert response["manifest_integrity"]["input"] == expected
 
     db.rollback()
+

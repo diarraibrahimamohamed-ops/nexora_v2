@@ -1,0 +1,60 @@
+name: Feature request
+description: Propose a capability, a workflow or a scientific method.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        N3XORA separates what the software computes from what a computation is
+        allowed to claim. A feature request that names the scientific question it
+        serves, and the evidence it produces, is far easier to accept.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What can a researcher not do today, and in which workflow?
+      placeholder: |
+        A curator cannot compare two extraction batches of the same species
+        without exporting the QC signals by hand.
+    validations:
+      required: true
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Domain
+      options:
+        - Sequences (DNA/RNA analysis, variants, resistance)
+        - Molecular structure / docking
+        - LC-MS/MS
+        - PhytoEvidence / Sahel BioEvidence
+        - ResearchStudy workflow
+        - Web interface
+        - API and interoperability
+        - Installation / operations
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+      description: What should happen, from the user's point of view.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What the output would and would not prove
+      description: |
+        State the claim the feature supports and its limit. For example: a docking
+        score ranks poses, it does not demonstrate biological activity.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: An existing tool, a manual workflow, or another design in this repository.
+    validations:
+      required: false

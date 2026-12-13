@@ -227,8 +227,31 @@ def resolve_botanical_taxon(
         raise TaxonomyResolutionError("Le nom scientifique doit contenir entre 2 et 255 caractères.")
     if (candidate_id is None) == (specimen_id is None):
         raise TaxonomyResolutionError("La résolution doit viser exactement un candidat phytochimique ou un spécimen.")
-    if candidate_id is not None and db.get(PhytochemicalCandidate, candidate_id) is None:
-        raise TaxonomyResolutionError("Candidat phytochimique introuvable.")
+    if candidate_id is not None:
+        # Serialize proposal creation against taxon reviews. A candidate with an
+        # accepted resolution must not accumulate a second competing proposal.
+        candidate = (
+            db.query(PhytochemicalCandidate)
+            .filter(PhytochemicalCandidate.id == candidate_id)
+            .with_for_update()
+            .first()
+        )
+        if candidate is None:
+            raise TaxonomyResolutionError("Candidat phytochimique introuvable.")
+        accepted_resolution = (
+            db.query(TaxonResolution.id)
+            .filter(
+                TaxonResolution.candidate_id == candidate_id,
+                TaxonResolution.review_status == "accepted",
+            )
+            .first()
+        )
+        if accepted_resolution is not None:
+            raise TaxonomyResolutionError(
+                "Une résolution taxonomique est déjà acceptée pour ce candidat. "
+                "Une nouvelle proposition est bloquée afin de préserver la "
+                "cohérence entre le taxon accepté et les preuves d'occurrence."
+            )
     if specimen_id is not None and db.get(BotanicalSpecimen, specimen_id) is None:
         raise TaxonomyResolutionError("Spécimen botanique introuvable.")
 
@@ -383,9 +406,31 @@ def review_taxon_resolution(
                 "Seul un taxon Plantae accepté au rang espèce/infraspécifique et issu d'une correspondance exacte peut être accepté."
             )
         if row.candidate_id is not None:
-            candidate = db.get(PhytochemicalCandidate, row.candidate_id)
+            # Lock the candidate and reject stale pending proposals. This also
+            # covers proposals created before another resolution was accepted.
+            candidate = (
+                db.query(PhytochemicalCandidate)
+                .filter(PhytochemicalCandidate.id == row.candidate_id)
+                .with_for_update()
+                .first()
+            )
             if candidate is None:
                 raise TaxonomyResolutionError("Candidat lié introuvable.")
+            prior_accepted = (
+                db.query(TaxonResolution.id)
+                .filter(
+                    TaxonResolution.candidate_id == row.candidate_id,
+                    TaxonResolution.review_status == "accepted",
+                    TaxonResolution.id != row.id,
+                )
+                .first()
+            )
+            if prior_accepted is not None:
+                raise TaxonomyResolutionError(
+                    "Une autre résolution taxonomique est déjà acceptée pour ce candidat. "
+                    "La proposition en attente ne peut pas remplacer le taxon ni ses "
+                    "preuves d'occurrence."
+                )
             candidate.accepted_taxon = row.accepted_name
             candidate.taxon_identifier = "WCVP:" + row.accepted_identifier
             candidate.taxonomy_resolution_source = "WCVP_VIA_GBIF_CHECKLISTBANK"
