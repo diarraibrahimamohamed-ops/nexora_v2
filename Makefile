@@ -9,13 +9,13 @@
 
 SHELL := /bin/bash
 COMPOSE := docker compose
-DEMO_COMPOSE := $(COMPOSE) --env-file .env.demo -f docker-compose.yml -f docker-compose.demo.yml
+DEMO_COMPOSE := $(COMPOSE) --project-name nexora-demo --env-file .env.demo --env-file .env.demo.local -f docker-compose.yml -f docker-compose.demo.yml
 DEMO_URL ?= http://localhost:8080
 HEALTH_ATTEMPTS ?= 60
 HEALTH_DELAY ?= 3
 
 .DEFAULT_GOAL := help
-.PHONY: help demo demo-up demo-seed demo-logs demo-down demo-reset \
+.PHONY: help demo-env demo demo-up demo-seed demo-logs demo-down demo-reset \
         up up-full down logs test test-postgres lint
 
 help: ## Affiche cette aide
@@ -26,13 +26,15 @@ help: ## Affiche cette aide
 # Démonstration (une seule commande)
 # ---------------------------------------------------------------------------
 
-demo: ## Démarre la pile de démonstration et affiche l'URL à ouvrir
+demo-env: ## Génère les secrets locaux de démonstration (ignorés par Git)
+	@python backend/scripts/prepare_demo_env.py
+
+demo: demo-env ## Démarre la pile de démonstration et affiche l'URL à ouvrir
 	@echo "==> Préparation du répertoire de stockage partagé"
 	@# Les conteneurs tournent en UID 1000 : le volume lié doit être inscriptible
 	@# par cet UID quel que soit l'utilisateur de l'hôte (poste ou runner CI).
-	@mkdir -p storage/uploads storage/results storage/temp storage/african_libs \
+	@install -d -m 0770 storage/uploads storage/results storage/temp storage/african_libs \
 		storage/lcmsms storage/offline_packages storage/reference/amrfinder
-	@chmod -R 0777 storage
 	@echo "==> Construction et démarrage (api, db, redis, nginx)"
 	@$(DEMO_COMPOSE) up -d --build
 	@echo "==> Attente de $(DEMO_URL)/api/v1/health"
@@ -50,22 +52,21 @@ demo: ## Démarre la pile de démonstration et affiche l'URL à ouvrir
 	done
 	@$(DEMO_COMPOSE) --profile demo run --rm demo-seed
 
-demo-up: ## Démarre la pile de démonstration sans la passe de préparation
-	@mkdir -p storage/uploads storage/results storage/temp storage/african_libs \
+demo-up: demo-env ## Démarre la pile de démonstration sans la passe de préparation
+	@install -d -m 0770 storage/uploads storage/results storage/temp storage/african_libs \
 		storage/lcmsms storage/offline_packages storage/reference/amrfinder
-	@chmod -R 0777 storage
 	@$(DEMO_COMPOSE) up -d --build
 
-demo-seed: ## Rejoue la passe de préparation (idempotente)
+demo-seed: demo-env ## Rejoue la passe de préparation (idempotente)
 	@$(DEMO_COMPOSE) --profile demo run --rm demo-seed
 
-demo-logs: ## Suit les journaux de la démonstration
+demo-logs: demo-env ## Suit les journaux de la démonstration
 	@$(DEMO_COMPOSE) logs -f --tail 100
 
-demo-down: ## Arrête la démonstration (les données restent dans le volume)
+demo-down: demo-env ## Arrête la démonstration (les données restent dans le volume)
 	@$(DEMO_COMPOSE) down
 
-demo-reset: ## Arrête la démonstration et supprime le volume PostgreSQL
+demo-reset: demo-env ## Arrête la démonstration et supprime le volume PostgreSQL de démo uniquement
 	@$(DEMO_COMPOSE) down -v
 
 # ---------------------------------------------------------------------------
@@ -92,9 +93,7 @@ test: ## Lance la suite de tests dans un conteneur API jetable (SQLite, comme la
 
 test-postgres: ## Lance la suite contre le PostgreSQL réel du compose
 	@$(COMPOSE) up -d db redis
-	@$(COMPOSE) run --rm --no-deps \
-		-e DATABASE_URL=postgresql://$${DB_USER:-nexora}:$${DB_PASSWORD:-nexora}@db:5432/$${DB_NAME:-nexora} \
-		api pytest -q tests/test_research_postgres_gate.py
+	@$(COMPOSE) run --rm --no-deps api pytest -q tests/test_research_postgres_gate.py
 
 lint: ## Vérifie le style Python si ruff est installé
 	@command -v ruff >/dev/null 2>&1 \
