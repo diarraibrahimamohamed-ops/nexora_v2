@@ -26,7 +26,7 @@ services:
       - ./backend:/app
       - ./storage:/storage
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${API_HOST_PORT:-8000}:8000"
     env_file:
       - path: .env
         required: false
@@ -61,7 +61,9 @@ services:
     volumes:
       - ./backend:/app
       - ./storage:/storage
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       PYTHONPATH: /app
     depends_on: [db, redis]
@@ -78,7 +80,9 @@ services:
     volumes:
       - ./backend:/app
       - ./storage:/storage
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       PYTHONPATH: /app
     depends_on: [db, redis]
@@ -98,7 +102,9 @@ services:
     volumes:
       - ./backend:/app
       - ./storage:/storage
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       PYTHONPATH: /app
     depends_on:
@@ -131,7 +137,9 @@ services:
     entrypoint: ["/bin/sh", "/app/scripts/update_amrfinder_db.sh"]
     volumes:
       - ./storage:/storage
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       PYTHONPATH: /app
     user: "1000:1000"
@@ -143,7 +151,9 @@ services:
     volumes:
       - ./backend:/app
       - ./storage:/storage
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       PYTHONPATH: /app
     depends_on:
@@ -161,7 +171,9 @@ services:
     volumes:
       - ./backend:/app
       - ./storage:/storage
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       PYTHONPATH: /app
     depends_on:
@@ -181,7 +193,9 @@ services:
       --basic_auth=${FLOWER_BASIC_AUTH:?Set FLOWER_BASIC_AUTH in .env}
     ports:
       - "127.0.0.1:5555:5555"
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       PYTHONPATH: /app
     depends_on: [redis]
@@ -197,7 +211,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB:       ${DB_NAME}
     ports:
-      - "127.0.0.1:5434:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5434}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 5s
@@ -208,7 +222,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "127.0.0.1:6381:6379"
+      - "127.0.0.1:${REDIS_HOST_PORT:-6381}:6379"
     restart: unless-stopped
 
   nginx:
