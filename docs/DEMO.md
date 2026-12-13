@@ -11,8 +11,10 @@ to open.
 - `curl`, `make`
 - ~4 GB of free RAM and ~3 GB of disk for the API image
 
-No API key, no external scientific binary and no `.env` file are required: the
-demo reads `.env.demo`, which is committed on purpose with throw-away values.
+No provider API key or external scientific binary is required. The first run
+creates `.env.demo.local` with random PostgreSQL, JWT, Flower and demo-user
+credentials (file mode 0600, ignored by Git). `.env.demo` contains only public,
+non-sensitive defaults.
 
 ## One command
 
@@ -22,8 +24,8 @@ make demo
 
 What it does:
 
-1. creates the shared `storage/` directories with permissions the container user
-   (UID 1000) can write to;
+1. generates private local secrets and creates isolated `storage-demo/` directories;
+   the normal development `storage/` is never mounted into the demo project;
 2. builds the API image **without** AMRFinderPlus, and starts `api`, `db`,
    `redis` and `nginx` (the other services of `docker-compose.yml` are behind the
    `full` profile and stay down);
@@ -32,7 +34,8 @@ What it does:
    it registers `demo@nexora.test`, logs in, checks that the reference data from
    `infra/postgres/init.sql` is visible (30 validated ligands, research profiles),
    creates one demo research study, and validates the token on `/api/v1/auth/me`;
-5. prints the entry points and the demo credentials.
+5. prints the entry points. The generated account password remains in
+   `.env.demo.local` and is never printed into terminal or CI logs.
 
 Then open:
 
@@ -42,7 +45,8 @@ Then open:
 | Swagger / OpenAPI | http://localhost:8080/docs |
 | Health | http://localhost:8080/api/v1/health |
 
-Demo credentials: `demo@nexora.test` / `demo-password-change-me`.
+Demo account: `demo@nexora.test`. Read `DEMO_USER_PASSWORD` from your local
+`.env.demo.local` file when logging in; do not share that file.
 
 ## What the demo proves, and what it does not
 
@@ -65,11 +69,12 @@ make demo-reset   # stop and delete the volume (next run re-applies init.sql)
 ## Without `make`
 
 ```bash
-mkdir -p storage/{uploads,results,temp,african_libs,lcmsms,offline_packages,reference/amrfinder}
-chmod -R 0777 storage
-docker compose --env-file .env.demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build
-docker compose --env-file .env.demo -f docker-compose.yml -f docker-compose.demo.yml \
-  --profile demo run --rm demo-seed
+python backend/scripts/prepare_demo_env.py
+install -d -m 0770 storage-demo/{uploads,results,temp,african_libs,lcmsms,offline_packages,reference/amrfinder}
+docker compose --project-name nexora-demo --env-file .env.demo --env-file .env.demo.local \
+  -f docker-compose.yml -f docker-compose.demo.yml up -d --build
+docker compose --project-name nexora-demo --env-file .env.demo --env-file .env.demo.local \
+  -f docker-compose.yml -f docker-compose.demo.yml --profile demo run --rm demo-seed
 ```
 
 ## Full stack
@@ -81,6 +86,6 @@ Flower:
 docker compose --profile full up -d --build
 ```
 
-`make demo` is not a deployment recipe: `DEBUG` is on, credentials are public,
-worker queues are not running, and the API build skips the optional scientific
-binaries.
+`make demo` is not a deployment recipe: `DEBUG` is on, credentials are local
+throw-away values, worker queues are not running, and the API build skips optional
+scientific binaries. Never copy either demo env file into a production deployment.
