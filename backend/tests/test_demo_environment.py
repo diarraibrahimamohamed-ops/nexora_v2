@@ -29,6 +29,8 @@ def test_demo_env_generation_is_private_marked_and_idempotent(tmp_path):
     )
     assert values["FLOWER_BASIC_AUTH"].startswith("demo:")
     assert values["DEMO_USER_PASSWORD"].startswith("N3XORA-Demo-")
+    assert values["DEMO_UID"].isdigit()
+    assert values["DEMO_GID"].isdigit()
 
     assert ensure_demo_env_file(path) is False
     assert path.read_text(encoding="utf-8") == first
