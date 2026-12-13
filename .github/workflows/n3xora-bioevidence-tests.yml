@@ -698,20 +698,11 @@ jobs:
           docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres -d nexora_ci < infra/postgres/migrations/016_phytochem_taxon_resolution_curation_audit.sql
           docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres -d nexora_ci < infra/postgres/migrations/016_phytochem_taxon_resolution_curation_audit.sql
 
-          tables_check="$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT to_regclass('public.phytochem_taxon_resolutions') IS NOT NULL AND to_regclass('public.phytochem_occurrence_evidence') IS NOT NULL")"
-          index_check="$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT COUNT(*) > 0 FROM pg_indexes WHERE indexname = 'ix_phytochem_occurrence_candidate_review'")"
-          constraint_check="$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT COUNT(*) > 0 FROM pg_constraint WHERE conname = 'ck_phytochem_occurrence_lcms_lineage'")"
-          echo "PhytoEvidence schema checks: tables=$tables_check index=$index_check lcms_constraint=$constraint_check"
-          test "$tables_check" = "t"
-          test "$index_check" = "t"
-          test "$constraint_check" = "t"
-
-          audit_schema_check="$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT COUNT(*) = 3 FROM information_schema.columns WHERE table_name = 'phytochem_taxon_resolutions' AND column_name IN ('created_by','created_by_label','reviewed_by_user_id')")"
-          audit_fk_check="$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT COUNT(*) = 2 FROM pg_constraint WHERE conrelid = 'phytochem_taxon_resolutions'::regclass AND contype = 'f' AND conname IN ('fk_phytochem_taxon_resolution_created_by','fk_phytochem_taxon_resolution_reviewed_by_user')")"
-          audit_constraint_check="$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT COUNT(*) = 1 FROM pg_constraint WHERE conrelid = 'phytochem_taxon_resolutions'::regclass AND conname = 'ck_phytochem_taxon_resolution_independent_review'")"
-          test "$audit_schema_check" = "t"
-          test "$audit_fk_check" = "t"
-          test "$audit_constraint_check" = "t"
+          # Apply the PR #29 corrective migration twice to prove safe replay.
+          docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres -d nexora_ci < infra/postgres/migrations/019_phytochem_occurrence_independent_review.sql
+          docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres -d nexora_ci < infra/postgres/migrations/019_phytochem_occurrence_independent_review.sql
+          occurrence_audit_constraint_check="$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT COUNT(*) = 1 FROM pg_constraint WHERE conrelid = 'phytochem_occurrence_evidence'::regclass AND conname = 'ck_phytochem_occurrence_independent_review'")"
+          test "$occurrence_audit_constraint_check" = "t"
 
           # A valid literature record is accepted by the relational schema.
           docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres -d nexora_ci <<'SQL'
@@ -736,6 +727,65 @@ jobs:
           );
           SQL
           test "$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT review_status || ':' || evidence_type FROM phytochem_occurrence_evidence WHERE evidence_type = 'literature_report' ORDER BY id DESC LIMIT 1")" = "pending_review:literature_report"
+
+          # The DB must reject direct self-review and allow an independent reviewer.
+          docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres -d nexora_ci <<'SQL'
+          DO $occurrence_audit$
+          DECLARE
+              creator_key INT;
+              independent_reviewer_key INT;
+              evidence_key INT;
+              error_state TEXT;
+              error_constraint TEXT;
+          BEGIN
+              INSERT INTO users DEFAULT VALUES RETURNING id INTO creator_key;
+              INSERT INTO users DEFAULT VALUES RETURNING id INTO independent_reviewer_key;
+              SELECT id INTO evidence_key
+                FROM phytochem_occurrence_evidence
+                WHERE evidence_type = 'literature_report'
+                ORDER BY id DESC LIMIT 1;
+
+              BEGIN
+                  UPDATE phytochem_occurrence_evidence
+                     SET created_by = creator_key, reviewed_by = creator_key
+                   WHERE id = evidence_key;
+                  RAISE EXCEPTION USING
+                      ERRCODE = 'P0001',
+                      MESSAGE = 'Occurrence evidence self-review was unexpectedly accepted';
+              EXCEPTION WHEN check_violation THEN
+                  GET STACKED DIAGNOSTICS
+                      error_state = RETURNED_SQLSTATE,
+                      error_constraint = CONSTRAINT_NAME;
+                  IF error_state <> '23514'
+                     OR error_constraint <> 'ck_phytochem_occurrence_independent_review' THEN
+                      RAISE EXCEPTION 'Unexpected occurrence audit constraint failure: state %, constraint %',
+                          error_state, error_constraint;
+                  END IF;
+              END;
+
+              UPDATE phytochem_occurrence_evidence
+                 SET created_by = creator_key, reviewed_by = independent_reviewer_key,
+                     review_status = 'accepted', reviewed_at = now()
+               WHERE id = evidence_key;
+          END;
+          $occurrence_audit$;
+          SQL
+          test "$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT (created_by <> reviewed_by)::text || ':' || review_status FROM phytochem_occurrence_evidence WHERE evidence_type = 'literature_report' ORDER BY id DESC LIMIT 1")" = "true:accepted"
+
+          tables_check="$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT to_regclass('public.phytochem_taxon_resolutions') IS NOT NULL AND to_regclass('public.phytochem_occurrence_evidence') IS NOT NULL")"
+          index_check="$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT COUNT(*) > 0 FROM pg_indexes WHERE indexname = 'ix_phytochem_occurrence_candidate_review'")"
+          constraint_check="$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT COUNT(*) > 0 FROM pg_constraint WHERE conname = 'ck_phytochem_occurrence_lcms_lineage'")"
+          echo "PhytoEvidence schema checks: tables=$tables_check index=$index_check lcms_constraint=$constraint_check"
+          test "$tables_check" = "t"
+          test "$index_check" = "t"
+          test "$constraint_check" = "t"
+
+          audit_schema_check="$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT COUNT(*) = 3 FROM information_schema.columns WHERE table_name = 'phytochem_taxon_resolutions' AND column_name IN ('created_by','created_by_label','reviewed_by_user_id')")"
+          audit_fk_check="$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT COUNT(*) = 2 FROM pg_constraint WHERE conrelid = 'phytochem_taxon_resolutions'::regclass AND contype = 'f' AND conname IN ('fk_phytochem_taxon_resolution_created_by','fk_phytochem_taxon_resolution_reviewed_by_user')")"
+          audit_constraint_check="$(docker exec "$container" psql -At -U postgres -d nexora_ci -c "SELECT COUNT(*) = 1 FROM pg_constraint WHERE conrelid = 'phytochem_taxon_resolutions'::regclass AND conname = 'ck_phytochem_taxon_resolution_independent_review'")"
+          test "$audit_schema_check" = "t"
+          test "$audit_fk_check" = "t"
+          test "$audit_constraint_check" = "t"
 
           # Database-level independent-review constraint must reject self-review.
           docker exec -i "$container" psql -v ON_ERROR_STOP=1 -U postgres -d nexora_ci <<'SQL'
@@ -824,7 +874,7 @@ jobs:
           END;
           $phyto$;
           SQL
-          echo "PhytoEvidence migrations 014/016, idempotence, independent curation and occurrence constraints passed."
+          echo "PhytoEvidence migrations 014/016/019, idempotence, independent curation and occurrence constraints passed."
 
       - name: Validate Research evidence independent-review migration 017
         run: |
@@ -1010,6 +1060,11 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: backend/requirements-lcmsms.txt
+
+      - name: Install native XML build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libxml2-dev libxslt1-dev
 
       - name: Install isolated LC-MS/MS requirements
         run: python -m pip install --upgrade pip && pip install -r backend/requirements-lcmsms.txt

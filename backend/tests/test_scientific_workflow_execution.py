@@ -1,9 +1,13 @@
 import json
 from pathlib import Path
+from uuid import uuid4
 
 from sqlalchemy.orm import sessionmaker
 
 from app.config import settings
+from app.models.user import User
+from app.services.scientific_workflow_engine import create_workflow_run
+from app.services.scientific_workflow_policy import WorkflowDefinition
 from app.models.docking import DockingJob, JobStatus
 from app.models.scientific_workflow import (
     ScientificWorkflowRun,
@@ -360,3 +364,79 @@ def test_sequence_route_force_async_bypasses_50k_threshold(client, db):
     event = db.query(ResearchTaskOutbox).filter_by(event_key=payload["task_id"]).one()
     assert sequence.length == 100
     assert event.args == [analysis.id]
+
+def _create_quality_action_run(db, owner, *, requires_quality_review):
+    definition = WorkflowDefinition(
+        key=f"test.api-action-{uuid4().hex}",
+        version="1.0.0",
+        description="API authorization regression fixture.",
+        steps=(),
+        requires_quality_review=requires_quality_review,
+        state_only=True,
+    )
+    run, replay = create_workflow_run(
+        db,
+        definition,
+        owner_user_id=owner.id,
+        initial_state="quality_review.pending",
+    )
+    assert replay is False
+    db.commit()
+    return run
+
+
+def test_quality_review_disabled_action_is_owner_scoped_not_admin_scoped(client, db):
+    suffix = uuid4().hex[:12]
+    owner_email = f"workflow-owner-{suffix}@nexora.test"
+    owner_headers = _auth_headers(client, f"workflow_owner_{suffix}", owner_email)
+    owner = db.query(User).filter_by(email=owner_email).one()
+    run = _create_quality_action_run(db, owner, requires_quality_review=False)
+
+    other_email = f"workflow-other-{suffix}@nexora.test"
+    other_headers = _auth_headers(client, f"workflow_other_{suffix}", other_email)
+    forbidden = client.post(
+        f"/api/v1/scientific-workflows/{run.id}/actions",
+        headers=other_headers,
+        json={"action": "approve"},
+    )
+    assert forbidden.status_code == 404, forbidden.text
+
+    # This is deliberately a non-admin owner. With quality review disabled,
+    # the API must preserve the owner's existing action path.
+    approved = client.post(
+        f"/api/v1/scientific-workflows/{run.id}/actions",
+        headers=owner_headers,
+        json={"action": "approve"},
+    )
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["state"] == "succeeded"
+
+
+def test_quality_review_required_action_needs_an_independent_admin(client, db):
+    suffix = uuid4().hex[:12]
+    owner_email = f"review-owner-{suffix}@nexora.test"
+    owner_headers = _auth_headers(client, f"review_owner_{suffix}", owner_email)
+    owner = db.query(User).filter_by(email=owner_email).one()
+    run = _create_quality_action_run(db, owner, requires_quality_review=True)
+
+    owner_attempt = client.post(
+        f"/api/v1/scientific-workflows/{run.id}/actions",
+        headers=owner_headers,
+        json={"action": "approve"},
+    )
+    assert owner_attempt.status_code == 403, owner_attempt.text
+
+    reviewer_email = f"quality-reviewer-{suffix}@nexora.test"
+    reviewer_headers = _auth_headers(client, f"quality_reviewer_{suffix}", reviewer_email)
+    reviewer = db.query(User).filter_by(email=reviewer_email).one()
+    reviewer.is_admin = True
+    db.commit()
+
+    approved = client.post(
+        f"/api/v1/scientific-workflows/{run.id}/actions",
+        headers=reviewer_headers,
+        json={"action": "approve"},
+    )
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["state"] == "succeeded"
+

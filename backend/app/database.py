@@ -185,6 +185,93 @@ def ensure_schema() -> None:
         if not settings.DEBUG and not _url.startswith("sqlite"):
             raise RuntimeError("N3XORA LC-MS/MS schema initialization failed.") from exc
 
+    # create_all(checkfirst=True) creates missing tables but deliberately skips
+    # existing ones. Reconcile the audit columns added by migration 016 so an
+    # installation that stopped after migration 014 cannot start with an
+    # ORM/table mismatch. PostgreSQL-only DDL is kept out of SQLite test runs.
+    if not _url.startswith("sqlite"):
+        audit_statements = (
+            "ALTER TABLE phytochem_taxon_resolutions ADD COLUMN IF NOT EXISTS created_by INT",
+            "ALTER TABLE phytochem_taxon_resolutions ADD COLUMN IF NOT EXISTS created_by_label VARCHAR(255)",
+            "ALTER TABLE phytochem_taxon_resolutions ADD COLUMN IF NOT EXISTS reviewed_by_user_id INT",
+            """DO $migration$
+            BEGIN
+                IF NOT EXISTS (
+                    SELECT 1 FROM pg_constraint
+                    WHERE conname = 'fk_phytochem_taxon_resolution_created_by'
+                      AND conrelid = 'phytochem_taxon_resolutions'::regclass
+                ) THEN
+                    ALTER TABLE phytochem_taxon_resolutions
+                        ADD CONSTRAINT fk_phytochem_taxon_resolution_created_by
+                        FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL;
+                END IF;
+
+                IF NOT EXISTS (
+                    SELECT 1 FROM pg_constraint
+                    WHERE conname = 'fk_phytochem_taxon_resolution_reviewed_by_user'
+                      AND conrelid = 'phytochem_taxon_resolutions'::regclass
+                ) THEN
+                    ALTER TABLE phytochem_taxon_resolutions
+                        ADD CONSTRAINT fk_phytochem_taxon_resolution_reviewed_by_user
+                        FOREIGN KEY (reviewed_by_user_id) REFERENCES users(id) ON DELETE SET NULL;
+                END IF;
+
+                IF NOT EXISTS (
+                    SELECT 1 FROM pg_constraint
+                    WHERE conname = 'ck_phytochem_taxon_resolution_independent_review'
+                      AND conrelid = 'phytochem_taxon_resolutions'::regclass
+                ) THEN
+                    ALTER TABLE phytochem_taxon_resolutions
+                        ADD CONSTRAINT ck_phytochem_taxon_resolution_independent_review
+                        CHECK (
+                            created_by IS NULL
+                            OR reviewed_by_user_id IS NULL
+                            OR created_by <> reviewed_by_user_id
+                        );
+                END IF;
+            END
+            $migration$""",
+            "CREATE INDEX IF NOT EXISTS ix_phytochem_taxon_resolution_created_by ON phytochem_taxon_resolutions(created_by)",
+            "CREATE INDEX IF NOT EXISTS ix_phytochem_taxon_resolution_reviewed_by_user ON phytochem_taxon_resolutions(reviewed_by_user_id)",
+            """DO $migration$
+            BEGIN
+                IF NOT EXISTS (
+                    SELECT 1 FROM pg_constraint
+                    WHERE conname = 'ck_phytochem_occurrence_independent_review'
+                      AND conrelid = 'phytochem_occurrence_evidence'::regclass
+                ) THEN
+                    ALTER TABLE phytochem_occurrence_evidence
+                        ADD CONSTRAINT ck_phytochem_occurrence_independent_review
+                        CHECK (
+                            created_by IS NULL
+                            OR reviewed_by IS NULL
+                            OR created_by <> reviewed_by
+                        );
+                END IF;
+            END
+            $migration$""",
+        )
+        current_sql = "acquire phytochemistry audit schema lock"
+        try:
+            # Multiple API workers may start together during a deployment. Keep
+            # the reconciliation atomic and serialize it across processes so
+            # two workers cannot both observe a missing CHECK and race to add it.
+            with engine.begin() as conn:
+                conn.execute(text("SELECT pg_advisory_xact_lock(193615621, 120019)"))
+                for current_sql in audit_statements:
+                    conn.execute(text(current_sql))
+        except Exception as exc:
+            logger.exception(
+                "Phytochemistry audit schema patch failed (%s); refusing startup",
+                current_sql[:120],
+            )
+            # Audit identity and independent-review constraints are part of
+            # the data-integrity boundary. DEBUG must never bypass them:
+            # serving requests against a partially reconciled schema is unsafe.
+            raise RuntimeError(
+                "N3XORA phytochemistry audit schema initialization failed."
+            ) from exc
+
 
 def bootstrap_admin() -> None:
     """Promote only the explicitly configured administrator email.

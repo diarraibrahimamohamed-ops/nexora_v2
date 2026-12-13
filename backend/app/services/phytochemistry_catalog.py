@@ -522,35 +522,17 @@ def verify_identity(candidate: PhytochemicalCandidate, pubchem_cid: int,
 
 def verify_occurrence(candidate: PhytochemicalCandidate, taxon: str, reference: str,
                       attest_compound_occurrence: bool, curator: str, review_note: str) -> dict:
-    """Record human-reviewed plant–compound occurrence after accepted taxon resolution."""
-    if not candidate.accepted_taxon or not candidate.taxon_identifier or not candidate.taxonomy_resolution_source:
-        raise CurationError("Résoudre puis accepter le taxon botanique avant de vérifier une occurrence composé–plante.")
-    if not taxon or _norm_name(taxon) != _norm_name(candidate.accepted_taxon):
-        raise CurationError("Le taxon attesté doit correspondre au nom accepté enregistré sur le candidat.")
-    if not reference or not review_note or not curator or not attest_compound_occurrence:
-        raise CurationError("Référence DOI/PMID/URL, identité du curateur, note et attestation explicite de l'occurrence requises.")
-    ref = reference.strip()
-    valid_ref = bool(re.search(r"(10\.\d{4,9}/[^\s]+|\bPMID\s*:?\s*\d+\b|pubmed\.ncbi\.nlm\.nih\.gov/\d+)", ref, re.I))
-    if not (valid_ref or ref.lower().startswith(("https://", "http://"))):
-        raise CurationError("La source doit être un DOI, un PMID ou une URL vérifiable.")
-    candidate.occurrence_source = ref
-    candidate.occurrence_status = OCCURRENCE_VERIFIED
-    candidate.curator = curator.strip()
-    candidate.reviewed_at = datetime.utcnow()
-    candidate.review_note = review_note.strip()
-    warnings = list(candidate.import_warnings or [])
-    warning = "Occurrence composé–plante attestée par un curateur; le rapprochement WCVP ne constitue pas cette preuve."
-    if warning not in warnings:
-        warnings.append(warning)
-    candidate.import_warnings = warnings
-    return {
-        "verified": True, "occurrence_status": OCCURRENCE_VERIFIED, "accepted_taxon": candidate.accepted_taxon,
-        "taxon_identifier": candidate.taxon_identifier, "occurrence_source": ref, "curator": candidate.curator,
-        "taxonomy_resolution_source": candidate.taxonomy_resolution_source,
-        "taxonomy_cache_sha256": candidate.taxonomy_cache_sha256,
-        "note": "L'attestation de l'occurrence plante–composé est humaine et indépendante de la résolution WCVP.",
-    }
+    """Deprecated compatibility guard: this helper cannot persist reviewable evidence.
 
+    Occurrence verification must go through create_occurrence_evidence() followed
+    by review_occurrence_evidence(). Keeping this guard prevents old callers from
+    silently promoting a candidate without a durable evidence row.
+    """
+    raise CurationError(
+        "Cette fonction historique ne peut pas vérifier une occurrence. "
+        "Créez une preuve avec create_occurrence_evidence(), puis faites-la "
+        "examiner indépendamment avec review_occurrence_evidence()."
+    )
 
 def ready_for_docking(candidate: PhytochemicalCandidate) -> tuple[bool, list[str]]:
     blockers = []

@@ -997,15 +997,21 @@ def act_on_scientific_workflow(
         raise HTTPException(422, "Action de workflow non prise en charge.")
 
     if action in {"approve", "reject"}:
-        if not user.is_admin:
-            raise HTTPException(403, "La revue qualité d'un workflow exige un compte administrateur indépendant.")
+        # Load the run before applying authorization: only executions explicitly
+        # requiring quality review need an independent administrator. A run
+        # without that gate remains actionable by its owner.
         run = db.query(ScientificWorkflowRun).filter(
             ScientificWorkflowRun.id == run_id
         ).with_for_update().first()
         if run is None:
             raise HTTPException(404, "Workflow scientifique introuvable.")
-        if run.owner_user_id is not None and run.owner_user_id == user.id:
-            raise HTTPException(403, "Le propriétaire ne peut pas approuver ou rejeter son propre workflow.")
+        if run.requires_quality_review:
+            if not user.is_admin:
+                raise HTTPException(403, "La revue qualité d'un workflow exige un compte administrateur indépendant.")
+            if run.owner_user_id is not None and run.owner_user_id == user.id:
+                raise HTTPException(403, "Le propriétaire ne peut pas approuver ou rejeter son propre workflow.")
+        elif run.owner_user_id != user.id:
+            raise HTTPException(404, "Workflow scientifique introuvable.")
     else:
         run = _owned_run(db, run_id, user, lock=True)
     if run.workflow_key == "nexora.research-study-lifecycle" and run.scope_type == "research_study":
