@@ -1,0 +1,91 @@
+name: Bug report
+description: Something in N3XORA v2 does not behave as documented.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. N3XORA covers several scientific domains, so the
+        fields below are what a maintainer needs to reproduce a problem without
+        asking you again.
+
+        Do not paste secrets, API keys, tokens, personal data or private sequence
+        data. For a security vulnerability, use the private reporting route
+        described in SECURITY.md instead of this form.
+  - type: textarea
+    id: what-happens
+    attributes:
+      label: What happens
+      description: The observed behaviour and the behaviour you expected.
+      placeholder: |
+        Observed: the docking job stays in "queued" and the worker log shows ...
+        Expected: the job moves to "completed" within a few seconds on the demo profile.
+    validations:
+      required: true
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Domain
+      description: Which part of the platform is involved?
+      options:
+        - Sequences (DNA/RNA analysis, variants, resistance)
+        - Molecular structure / docking (Vina, RDKit, pose viewer)
+        - LC-MS/MS (OpenMS, matchms, QC, alignment)
+        - PhytoEvidence / Sahel BioEvidence (taxonomy, occurrence, evidence)
+        - ResearchStudy workflow (HFSM, outbox, reviews)
+        - Web interface
+        - Installation / Docker / infrastructure
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Release tag, or the commit SHA shown in `git rev-parse HEAD`.
+      placeholder: v2.0.0, or 4a229d0
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How is it running
+      options:
+        - Docker Compose (default profile)
+        - Docker Compose (another profile)
+        - Manually, from source
+        - Not installed yet
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest sequence that still shows the problem.
+      placeholder: |
+        1. `docker compose up -d`
+        2. Open the docking page with the default seeded ligand
+        3. Submit and watch the job status
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or traceback
+      description: Output of `docker compose logs <service>` or the traceback, trimmed to the relevant part.
+      render: shell
+    validations:
+      required: false
+  - type: textarea
+    id: data
+    attributes:
+      label: Data involved (public references only)
+      description: |
+        If the problem depends on an input, give its public reference: NCBI
+        accession, PDB ID, MetaboLights accession, or the name of a seeded fixture.
+        Never attach private or licensed data.
+      placeholder: NCBI accession NC_000913.3 / PDB 1ABC / seeded ligand "Quercétine"
+    validations:
+      required: false

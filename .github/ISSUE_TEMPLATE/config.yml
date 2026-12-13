@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/diarraibrahimamohamed-ops/nexora_v2/blob/main/.github/SECURITY.md
+    about: Report a vulnerability privately. Do not open a public issue with exploit details or secrets.
+  - name: Setup, configuration and runbook
+    url: https://github.com/diarraibrahimamohamed-ops/nexora_v2/blob/main/docs/N3XORA_SAHEL_BIOEVIDENCE_RUNBOOK.md
+    about: Installation, migrations, data import and service configuration are documented here.
+  - name: Scientific limits and validation status
+    url: https://github.com/diarraibrahimamohamed-ops/nexora_v2/blob/main/docs/scientific/limitations.md
+    about: What the heuristics, docking and evidence layers claim, and what they do not.
