@@ -26,7 +26,14 @@ def _read_env(path: Path) -> dict[str, str]:
     return values
 
 
-def ensure_demo_env_file(path: Path, *, db_user: str = "nexora", db_name: str = "nexora") -> bool:
+def ensure_demo_env_file(
+    path: Path,
+    *,
+    db_user: str = "nexora",
+    db_name: str = "nexora",
+    demo_uid: int | None = None,
+    demo_gid: int | None = None,
+) -> bool:
     """Create a private local secrets file once; return True only when created.
 
     Existing credentials are deliberately preserved so subsequent demo runs can
@@ -45,6 +52,17 @@ def ensure_demo_env_file(path: Path, *, db_user: str = "nexora", db_name: str = 
                 f"{path} exists but is missing required keys: {', '.join(sorted(missing))}. "
                 "Back it up and regenerate it deliberately."
             )
+        # Upgrade existing local files without rotating credentials or locking out the DB.
+        additions = []
+        if "DEMO_UID" not in values:
+            additions.append(f"DEMO_UID={os.getuid() if demo_uid is None else demo_uid}\n")
+        if "DEMO_GID" not in values:
+            additions.append(f"DEMO_GID={os.getgid() if demo_gid is None else demo_gid}\n")
+        if additions:
+            with path.open("a", encoding="utf-8") as stream:
+                stream.writelines(additions)
+                stream.flush()
+                os.fsync(stream.fileno())
         os.chmod(path, 0o600)
         return False
 
@@ -53,6 +71,8 @@ def ensure_demo_env_file(path: Path, *, db_user: str = "nexora", db_name: str = 
     flower_password = "demo:" + secrets.token_hex(18)
     demo_password = "N3XORA-Demo-" + secrets.token_urlsafe(18)
     database_url = f"postgresql://{db_user}:{db_password}@db:5432/{db_name}"
+    resolved_uid = os.getuid() if demo_uid is None else demo_uid
+    resolved_gid = os.getgid() if demo_gid is None else demo_gid
 
     payload = (
         "# Generated locally by backend/scripts/prepare_demo_env.py.\n"
@@ -62,6 +82,8 @@ def ensure_demo_env_file(path: Path, *, db_user: str = "nexora", db_name: str = 
         f"SECRET_KEY={jwt_secret}\n"
         f"FLOWER_BASIC_AUTH=demo:{flower_password.split(':', 1)[1]}\n"
         f"DEMO_USER_PASSWORD={demo_password}\n"
+        f"DEMO_UID={resolved_uid}\n"
+        f"DEMO_GID={resolved_gid}\n"
     )
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
     fd = os.open(path, flags, 0o600)
