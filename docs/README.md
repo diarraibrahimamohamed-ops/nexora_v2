@@ -34,6 +34,7 @@ This directory contains the technical documentation and scientific runbooks. Doc
 - [mzML processing and spectral matching — Phase 1H](LCMSMS_ENGINE_PHASE1H.md)
 - [Batch quality control — Phase 1I](LCMSMS_VALIDATION_PHASE1I.md)
 - [Injection alignment and QC-RLSC — Phase 1J](LCMSMS_ALIGNMENT_PHASE1J.md)
+- [Experimental qualification protocol — Phase 1K](../benchmarks/lcmsms/phase1k/README.md)
 
 ## Molecular modelling and research
 - [Docking audit — Phase 1](DOCKING_AUDIT_PHASE1.md)

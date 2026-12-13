@@ -41,15 +41,12 @@ The platform is designed to make computational work inspectable: inputs, referen
 These are curated documentation assets. The application's runtime images remain in the frontend directory.
 
 <p align="center">
-  <img src="docs/assets/screenshots/sequence-search.png" alt="NCBI sequence search interface" width="48%">
-  <img src="docs/assets/screenshots/fasta-import.png" alt="FASTA sequence import interface" width="48%">
+  <img src="docs/assets/screenshots/sequence-search.png" alt="NCBI nucleotide sequence search results" width="48%">
+  <img src="docs/assets/screenshots/dna-sequence-analysis.png" alt="DNA sequence analysis with nucleotide distribution and variant display" width="48%">
 </p>
 <p align="center">
-  <img src="docs/assets/screenshots/transcription-translation.png" alt="DNA transcription and protein translation interface" width="48%">
-  <img src="docs/assets/screenshots/molecular-docking-3d.png" alt="Three-dimensional molecular docking interface" width="48%">
-</p>
-<p align="center">
-  <img src="docs/assets/screenshots/hsa-analysis.png" alt="Heuristic Stability Analysis interface" width="48%">
+  <img src="docs/assets/screenshots/transcription-translation.png" alt="DNA transcription and protein translation output" width="48%">
+  <img src="docs/assets/screenshots/molecular-docking-3d.png" alt="Three-dimensional molecular docking poses and ligand visualization" width="48%">
 </p>
 
 ---
@@ -100,7 +97,11 @@ The integrated LC-MS/MS domain currently includes:
 | 1J | Injection alignment and QC-RLSC correction using pooled-QC samples | Integrated |
 | 1K | External experimental qualification of phases 1G–1J | Conditional gate; not yet validated |
 
-**Phase 1K is a validation gate, not a claim that an external experimental dataset has already been processed or qualified by N3XORA.** CI validates software behaviour; it does not establish experimental validity.
+**Phase 1K is a validation gate, not a claim that an external experimental dataset has already been processed or qualified by N3XORA.** CI validates software behaviour; it does not establish experimental validity. See the [Phase 1K experimental qualification protocol](benchmarks/lcmsms/phase1k/README.md) for the K0 eligibility review and dataset-inventory procedure. From the repository root, the first read-only inventory command is:
+
+~~~bash
+python tools/lcmsms_dataset_inventory.py MTBLS13040
+~~~
 
 ### Research workflow and provenance
 
@@ -229,6 +230,7 @@ The standard Docker setup does not install ColabFold. Its optional build profile
 - [LC-MS/MS engine — Phase 1H](docs/LCMSMS_ENGINE_PHASE1H.md)
 - [LC-MS/MS validation — Phase 1I](docs/LCMSMS_VALIDATION_PHASE1I.md)
 - [LC-MS/MS alignment — Phase 1J](docs/LCMSMS_ALIGNMENT_PHASE1J.md)
+- [LC-MS/MS experimental qualification — Phase 1K](benchmarks/lcmsms/phase1k/README.md)
 - [Research workflow — Sahel Phase 1](docs/RESEARCH_WORKFLOW_SAHEL_PHASE1.md)
 - [Strategic architecture audit](docs/STRATEGIC_ARCHITECTURE_AUDIT_PHASE0.md)
 - [Release validation report](docs/RELEASE_VALIDATION_REPORT.md)

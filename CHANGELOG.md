@@ -8,6 +8,7 @@ Entries describe repository changes and do not imply experimental or clinical va
 - Replace the mixed-language repository overview with an English README covering platform scope, architecture, setup and scientific limitations.
 - Add named documentation assets while preserving frontend runtime assets and legacy release-manifest paths.
 - Update the documentation index and legacy GitHub README pointer to prevent divergent descriptions and broken image links.
+- Replace misleading legacy QSA/FASTA screenshots in the README preview with a verified DNA sequence-analysis capture, and link the Phase 1K qualification protocol directly.
 
 ### Added
 - Demo profile: `make demo` builds and starts `api`, `db`, `redis` and `nginx`
