@@ -198,7 +198,7 @@ cp .env.example .env
 ### 3. Lancement de l'application
 Démarrez l'ensemble de la stack technique avec Docker Compose :
 ```bash
-docker compose up --build -d
+docker compose --profile full up --build -d
 ```
 
 Le mode Docker standard n'installe pas ColabFold. Son profil optionnel se construit avec `docker build --build-arg INSTALL_COLABFOLD=true -f backend/Dockerfile .`; cette pile nécessite davantage de mémoire, des dépendances JAX/OpenMM et des bases MSA.

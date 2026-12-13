@@ -5,8 +5,10 @@ __pycache__/
 venv/
 env/
 .env
+.env.demo.local
 !.env.example
 storage/
+storage-demo/
 .pytest_cache/
 .coverage
 htmlcov/

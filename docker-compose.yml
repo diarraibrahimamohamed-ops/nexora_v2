@@ -1,5 +1,16 @@
 # Environnement de DÉVELOPPEMENT (uvicorn --reload).
 # Ne pas présenter comme déploiement production.
+#
+# Profils Compose :
+#   (défaut)  api + db + redis + nginx — le socle suffisant pour ouvrir l'API,
+#             /docs et le front. C'est ce que démarre `make demo`.
+#   full      workers Celery, dispatchers outbox/workflow et Flower : à monter
+#             dès qu'une tâche doit être exécutée en asynchrone.
+#               docker compose --profile full up -d
+#   benchmark, amrfinder-db-init : outils ponctuels, inchangés.
+#
+# Le profil `demo` (voir docker-compose.demo.yml) ajoute les réglages
+# reproductibles d'une démonstration locale en une commande.
 version: "3.9"
 x-backend-build: &backend-build
   context: ./backend
@@ -15,8 +26,10 @@ services:
       - ./backend:/app
       - ./storage:/storage
     ports:
-      - "127.0.0.1:8000:8000"
-    env_file: .env
+      - "127.0.0.1:${API_HOST_PORT:-8000}:8000"
+    env_file:
+      - path: .env
+        required: false
     environment:
       PYTHONPATH: /app
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
@@ -42,12 +55,15 @@ services:
   # General scientific worker: one process slot remains available for
   # docking, HSA/QSA, structure and workflow validation tasks.
   worker:
+    profiles: ["full"]
     build: *backend-build
     command: celery -A app.workers.celery_app worker --loglevel=info -Q docking,qsa,structure,workflow --concurrency=1
     volumes:
       - ./backend:/app
       - ./storage:/storage
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       PYTHONPATH: /app
     depends_on: [db, redis]
@@ -58,12 +74,15 @@ services:
   # reserves one worker slot for analysis and prevents concurrent large
   # alignments from competing with each other on 8 GB development machines.
   analysis-worker:
+    profiles: ["full"]
     build: *backend-build
     command: celery -A app.workers.celery_app worker --loglevel=info -Q analysis --concurrency=1
     volumes:
       - ./backend:/app
       - ./storage:/storage
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       PYTHONPATH: /app
     depends_on: [db, redis]
@@ -72,6 +91,7 @@ services:
 
   # OpenMS feature finding loads chromatographic data into memory; isolate it.
   lcmsms-worker:
+    profiles: ["full"]
     build:
       context: ./backend
       dockerfile: Dockerfile.lcmsms
@@ -82,7 +102,9 @@ services:
     volumes:
       - ./backend:/app
       - ./storage:/storage
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       PYTHONPATH: /app
     depends_on:
@@ -115,18 +137,23 @@ services:
     entrypoint: ["/bin/sh", "/app/scripts/update_amrfinder_db.sh"]
     volumes:
       - ./storage:/storage
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       PYTHONPATH: /app
     user: "1000:1000"
 
   outbox-dispatcher:
+    profiles: ["full"]
     build: *backend-build
     command: python -m app.workers.outbox_dispatcher
     volumes:
       - ./backend:/app
       - ./storage:/storage
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       PYTHONPATH: /app
     depends_on:
@@ -138,12 +165,15 @@ services:
     user: "1000:1000"
 
   scientific-workflow-dispatcher:
+    profiles: ["full"]
     build: *backend-build
     command: python -m app.workers.scientific_workflow_dispatcher
     volumes:
       - ./backend:/app
       - ./storage:/storage
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       PYTHONPATH: /app
     depends_on:
@@ -155,6 +185,7 @@ services:
     user: "1000:1000"
 
   flower:
+    profiles: ["full"]
     build: ./backend
     # Auth HTTP Basic obligatoire (FLOWER_BASIC_AUTH=user:pass dans .env)
     command: >
@@ -162,7 +193,9 @@ services:
       --basic_auth=${FLOWER_BASIC_AUTH:?Set FLOWER_BASIC_AUTH in .env}
     ports:
       - "127.0.0.1:5555:5555"
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       PYTHONPATH: /app
     depends_on: [redis]
@@ -178,7 +211,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB:       ${DB_NAME}
     ports:
-      - "127.0.0.1:5434:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5434}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 5s
@@ -189,7 +222,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "127.0.0.1:6381:6379"
+      - "127.0.0.1:${REDIS_HOST_PORT:-6381}:6379"
     restart: unless-stopped
 
   nginx:
@@ -198,7 +231,7 @@ services:
       - ./frontend:/usr/share/nginx/html:ro
       - ./infra/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
-      - "80:80"
+      - "${NGINX_PORT:-80}:80"
     depends_on:
       api:
         condition: service_healthy

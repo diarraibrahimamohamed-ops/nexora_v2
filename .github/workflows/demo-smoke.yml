@@ -1,0 +1,126 @@
+name: N3XORA demo smoke
+
+# End-to-end smoke test of the isolated local demo profile. This validates
+# packaging and entry points only; it does not validate scientific outputs.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  demo-smoke:
+    name: Demo stack (/health + idempotent seed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+          df -h /
+
+      - name: Stop preinstalled database services
+        run: |
+          sudo systemctl stop postgresql 2>/dev/null || true
+          sudo systemctl stop mysql 2>/dev/null || true
+
+      - name: Generate private demo credentials
+        run: python backend/scripts/prepare_demo_env.py
+
+      - name: Validate the merged Compose configuration
+        run: |
+          docker compose --project-name nexora-demo \
+            --env-file .env.demo --env-file .env.demo.local \
+            -f docker-compose.yml -f docker-compose.demo.yml config >/dev/null
+
+      - name: Prepare isolated demo storage
+        run: |
+          install -d -m 0770 storage-demo/uploads storage-demo/results \
+            storage-demo/temp storage-demo/african_libs storage-demo/lcmsms \
+            storage-demo/offline_packages storage-demo/reference/amrfinder
+
+      - name: Build and start demo stack
+        run: |
+          docker compose --project-name nexora-demo \
+            --env-file .env.demo --env-file .env.demo.local \
+            -f docker-compose.yml -f docker-compose.demo.yml up -d --build
+
+      - name: Wait for health through nginx
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 3 http://localhost:8080/api/v1/health >/dev/null; then
+              echo "Demo ready after $i attempt(s)."
+              curl -fsS http://localhost:8080/api/v1/health
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Demo did not become healthy." >&2
+          docker compose --project-name nexora-demo \
+            --env-file .env.demo --env-file .env.demo.local \
+            -f docker-compose.yml -f docker-compose.demo.yml ps >&2
+          docker compose --project-name nexora-demo \
+            --env-file .env.demo --env-file .env.demo.local \
+            -f docker-compose.yml -f docker-compose.demo.yml logs --tail 150 api db nginx >&2
+          exit 1
+
+      - name: Run the HTTP preparation pass
+        run: |
+          docker compose --project-name nexora-demo \
+            --env-file .env.demo --env-file .env.demo.local \
+            -f docker-compose.yml -f docker-compose.demo.yml \
+            --profile demo run --rm demo-seed
+
+      - name: Verify public entry points and reference data
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS -o /dev/null -w "front: %{http_code}\n" http://localhost:8080/
+          curl -fsS -o /dev/null -w "docs: %{http_code}\n" http://localhost:8080/docs
+          curl -fsS -o /tmp/n3xora-openapi.json http://localhost:8080/openapi.json
+          python3 -c 'import json; d=json.load(open("/tmp/n3xora-openapi.json")); assert d.get("openapi")'
+          curl -fsS "http://localhost:8080/api/v1/ligands?limit=1" \
+            | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['total'] >= 1, d; print('ligands:', d['total'])"
+
+      - name: Verify the preparation pass is idempotent
+        run: |
+          docker compose --project-name nexora-demo \
+            --env-file .env.demo --env-file .env.demo.local \
+            -f docker-compose.yml -f docker-compose.demo.yml \
+            --profile demo run --rm demo-seed
+
+      - name: Show diagnostics on failure
+        if: failure()
+        run: |
+          if [ -f .env.demo.local ]; then
+            docker compose --project-name nexora-demo \
+              --env-file .env.demo --env-file .env.demo.local \
+              -f docker-compose.yml -f docker-compose.demo.yml ps || true
+            docker compose --project-name nexora-demo \
+              --env-file .env.demo --env-file .env.demo.local \
+              -f docker-compose.yml -f docker-compose.demo.yml logs --tail 200 || true
+          fi
+
+      - name: Tear down demo resources
+        if: always()
+        run: |
+          if [ -f .env.demo.local ]; then
+            docker compose --project-name nexora-demo \
+              --env-file .env.demo --env-file .env.demo.local \
+              -f docker-compose.yml -f docker-compose.demo.yml down -v || true
+          fi
+          rm -rf storage-demo .env.demo.local

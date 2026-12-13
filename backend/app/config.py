@@ -1,7 +1,7 @@
 from functools import lru_cache
 from urllib.parse import unquote, urlsplit
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings
 
 
@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "Nexora API"
     APP_VERSION: str = "2.0.0"
     DEBUG: bool = False
+    ENVIRONMENT: str = "production"
     DATABASE_URL: str = ""
     REDIS_URL: str = ""
     CELERY_BROKER_URL: str = ""
@@ -108,6 +109,18 @@ class Settings(BaseSettings):
         if not value:
             raise ValueError("Runtime service URLs must be explicitly configured")
         return value
+
+    @model_validator(mode="after")
+    def reject_demo_credentials_outside_demo_environment(self):
+        """A publicly shared demo credential marker must never sign production JWTs."""
+        if self.ENVIRONMENT.strip().lower() != "demo":
+            parsed = urlsplit(self.DATABASE_URL)
+            db_password = unquote(parsed.password or "")
+            if self.SECRET_KEY.startswith("n3xora-demo-") or db_password.startswith("demo_nexora_"):
+                raise ValueError(
+                    "Demo-only credentials are forbidden unless ENVIRONMENT=demo"
+                )
+        return self
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 

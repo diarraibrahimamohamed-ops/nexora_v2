@@ -1,0 +1,74 @@
+# Overlay « démonstration » — à combiner avec docker-compose.yml :
+#
+#   python backend/scripts/prepare_demo_env.py
+#   docker compose --project-name nexora-demo --env-file .env.demo \
+#     --env-file .env.demo.local -f docker-compose.yml \
+#     -f docker-compose.demo.yml up -d
+#
+# ou, en une commande : `make demo` (voir Makefile).
+#
+# Objet : un relecteur doit voir la plateforme tourner sans monter 14 services
+# ni fabriquer de secrets. Les secrets locaux sont générés dans .env.demo.local
+# (ignoré par Git) et ne sont jamais réutilisés pour un déploiement.
+# Cet overlay ne change aucune règle scientifique et ne constitue pas un déploiement.
+#
+# Différences par rapport à l'environnement de développement :
+#   - image API sans AMRFinderPlus (build plus court, aucun binaire
+#     scientifique externe requis pour la démo) ;
+#   - uvicorn sans --reload (comportement proche d'un service réel) ;
+#   - configuration chargée depuis .env.demo et les secrets éphémères .env.demo.local ;
+#   - front + API exposés via nginx sur http://localhost:8080 ;
+#   - service `demo-seed` : une passe idempotente qui crée le compte de démo et
+#     vérifie les endpoints principaux avant d'afficher la marche à suivre.
+
+services:
+  api:
+    # Tag explicite : le service `demo-seed` réutilise exactement la même image,
+    # donc un seul build effectif (le second est entièrement pris par le cache).
+    image: nexora-demo-api:local
+    build:
+      context: ./backend
+      args:
+        INSTALL_AMRFINDERPLUS: "false"
+        INSTALL_COLABFOLD: "false"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers
+    # Compose sequences are appended by default; reset the inherited
+    # development .env so demo containers receive no developer credentials.
+    env_file: !override
+      - .env.demo
+      - .env.demo.local
+    environment:
+      PYTHONPATH: /app
+      ENVIRONMENT: demo
+      DEBUG: "true"
+    volumes:
+      - ./backend:/app
+      - ./storage-demo:/storage
+    user: "${DEMO_UID:-1000}:${DEMO_GID:-1000}"
+
+
+  demo-seed:
+    profiles: ["demo"]
+    image: nexora-demo-api:local
+    build:
+      context: ./backend
+      args:
+        INSTALL_AMRFINDERPLUS: "false"
+        INSTALL_COLABFOLD: "false"
+    # Script sans dépendance externe : il n'utilise que l'API HTTP publique,
+    # donc il prouve que la pile répond réellement, pas seulement que Python
+    # démarre.
+    entrypoint: ["python", "/app/scripts/demo_seed.py"]
+    environment:
+      PYTHONPATH: /app
+      N3XORA_BASE_URL: http://api:8000
+      DEMO_USER_EMAIL: ${DEMO_USER_EMAIL:-demo@nexora.test}
+      DEMO_USER_NAME: ${DEMO_USER_NAME:-demo}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?prepare .env.demo.local first}
+    volumes:
+      - ./backend:/app
+    user: "${DEMO_UID:-1000}:${DEMO_GID:-1000}"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: "no"
