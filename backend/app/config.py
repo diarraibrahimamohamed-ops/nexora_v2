@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "Nexora API"
     APP_VERSION: str = "2.0.0"
     DEBUG: bool = False
-    ENVIRONMENT: str = "development"
+    ENVIRONMENT: str = "production"
     DATABASE_URL: str = ""
     REDIS_URL: str = ""
     CELERY_BROKER_URL: str = ""
