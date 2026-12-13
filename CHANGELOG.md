@@ -12,14 +12,16 @@ Entries describe repository changes and do not imply experimental or clinical va
 - `demo-smoke.yml` GitHub Actions workflow: builds the demo stack, polls
   `/health` through nginx, runs the preparation pass twice (idempotency), checks
   `/`, `/docs`, `/openapi.json` and the ligand endpoint, then tears the stack down.
-- `docker-compose.demo.yml` overlay and committed `.env.demo` values so a reviewer
-  needs no secret to run the platform.
+- `docker-compose.demo.yml` overlay with a dedicated Compose project and isolated
+  `storage-demo/` bind mount. Per-machine PostgreSQL/JWT/demo-user credentials are
+  generated with mode 0600 in ignored `.env.demo.local`, never committed.
 
 ### Changed
 - `docker-compose.yml`: the Celery workers, the outbox and
   scientific-workflow dispatchers and Flower now sit behind the `full` profile.
-  A bare `docker compose up -d` starts the four core services; add
-  `--profile full` for the asynchronous stack. No service definition changed.
+  A bare `docker compose up -d` starts the four core services; use
+  `docker compose --profile full up -d` (or `make up-full`) for workers and
+  dispatchers. The demo project and its data volume are isolated from development.
 
 ### Security
 - Replace vulnerable python-jose usage with PyJWT and restrict JWT verification to HS256 with required exp and sub claims.
