@@ -1,20 +1,22 @@
 # Overlay « démonstration » — à combiner avec docker-compose.yml :
 #
-#   docker compose --env-file .env.demo \
-#     -f docker-compose.yml -f docker-compose.demo.yml up -d
+#   python backend/scripts/prepare_demo_env.py
+#   docker compose --project-name nexora-demo --env-file .env.demo \
+#     --env-file .env.demo.local -f docker-compose.yml \
+#     -f docker-compose.demo.yml up -d
 #
 # ou, en une commande : `make demo` (voir Makefile).
 #
 # Objet : un relecteur doit voir la plateforme tourner sans monter 14 services
-# ni fabriquer de secrets. Cet overlay ne change aucune règle scientifique et
-# ne constitue pas un déploiement : DEBUG y est activé pour exposer /docs et
-# /openapi.json, les identifiants sont publics et jetables.
+# ni fabriquer de secrets. Les secrets locaux sont générés dans .env.demo.local
+# (ignoré par Git) et ne sont jamais réutilisés pour un déploiement.
+# Cet overlay ne change aucune règle scientifique et ne constitue pas un déploiement.
 #
 # Différences par rapport à l'environnement de développement :
 #   - image API sans AMRFinderPlus (build plus court, aucun binaire
 #     scientifique externe requis pour la démo) ;
 #   - uvicorn sans --reload (comportement proche d'un service réel) ;
-#   - configuration lue dans .env.demo, jamais dans le .env du développeur ;
+#   - configuration chargée depuis .env.demo et les secrets éphémères .env.demo.local ;
 #   - front + API exposés via nginx sur http://localhost:8080 ;
 #   - service `demo-seed` : une passe idempotente qui crée le compte de démo et
 #     vérifie les endpoints principaux avant d'afficher la marche à suivre.
@@ -30,14 +32,13 @@ services:
         INSTALL_AMRFINDERPLUS: "false"
         INSTALL_COLABFOLD: "false"
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers
-    env_file: .env.demo
+    env_file:
+      - .env.demo
+      - .env.demo.local
     environment:
       PYTHONPATH: /app
       DEBUG: "true"
 
-  nginx:
-    ports:
-      - "8080:80"
 
   demo-seed:
     profiles: ["demo"]
