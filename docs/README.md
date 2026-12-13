@@ -1,201 +1,61 @@
+# N3XORA documentation
 
-<p align="center">
-  <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI"/>
-  <img src="https://img.shields.io/badge/Celery-37814A?style=for-the-badge&logo=celery&logoColor=white" alt="Celery"/>
-  <img src="https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white" alt="Redis"/>
-  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL"/>
-  <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"/>
-  <img src="https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=three.js&logoColor=white" alt="Three.js"/>
-</p>
+The canonical project overview, feature summary and Docker setup are maintained in the [repository README](../README.md).
 
----
+This directory contains the technical documentation and scientific runbooks. Documents record implementation scope and validation limits; a passing software test suite must not be interpreted as experimental or clinical validation.
 
-## 🔬 Overview
+## Operations and setup
+- [Demo environment](DEMO.md)
+- [Docker API readiness](DOCKER_API_READINESS.md)
+- [AMRFinderPlus setup](AMRFINDERPLUS_SETUP.md)
+- [N3XORA-Sahel BioEvidence runbook](N3XORA_SAHEL_BIOEVIDENCE_RUNBOOK.md)
+- [N3XORA-Sahel implementation notes](N3XORA_SAHEL_BIOEVIDENCE_IMPLEMENTATION.md)
 
-**Nexora v2.0** is an advanced, fully dockerized web platform dedicated to the bioinformatics analysis of DNA and RNA sequences, molecular docking simulations, and heuristic stability analyses (HSA; formerly mislabeled QSA). 
+## Scientific provenance and workflow orchestration
+- [Scientific provenance core — Phase 1F](SCIENTIFIC_PROVENANCE_CORE_PHASE1F.md)
+- [Scientific workflow core — Phase 1A](SCIENTIFIC_WORKFLOW_CORE_PHASE1A.md)
+- [Scientific workflow core — Phase 1B](SCIENTIFIC_WORKFLOW_CORE_PHASE1B.md)
+- [Scientific workflow core — Phase 1C](SCIENTIFIC_WORKFLOW_CORE_PHASE1C.md)
+- [Scientific workflow core — Phase 1D](SCIENTIFIC_WORKFLOW_CORE_PHASE1D.md)
+- [Scientific workflow core — Phase 1E](SCIENTIFIC_WORKFLOW_CORE_PHASE1E.md)
+- [Research workflow — Sahel Phase 1](RESEARCH_WORKFLOW_SAHEL_PHASE1.md)
+- [Research architecture — Phase 1](RESEARCH_ARCHITECTURE_PHASE1.md)
+- [Research FSM and transactional outbox](RESEARCH_FSM_OUTBOX.md)
 
-Designed as a bridge between molecular biology and modern software engineering, Nexora allows researchers and students to explore, analyze, and model genetic data in an intuitive, powerful, and visually immersive interface. With its updated **v2.0** distributed architecture, the application decouples heavy scientific computations from the user interface using asynchronous workers, providing a highly scalable and responsive experience.
+## PhytoEvidence
+- [Phase 1L source registry](PHYTOEVIDENCE_PHASE1L_SOURCE_REGISTRY.md)
+- [Phase 1L-B taxonomic resolution](PHYTOEVIDENCE_PHASE1L_TAXONOMIC_RESOLUTION.md)
+- [Phase 1L-C plant–compound occurrence evidence](PHYTOEVIDENCE_PHASE1L_OCCURRENCE_EVIDENCE.md)
+- [Phase 1L-D integrated evidence view](PHYTOEVIDENCE_PHASE1L_INTEGRATION.md)
+- [Phase 1L-E experimental bioactivity linkage](PHYTOEVIDENCE_PHASE1L_BIOACTIVITY_LINKAGE.md)
 
----
+## LC-MS/MS
+- [Experimental domain and provenance — Phase 1G](LCMSMS_EXPERIMENTAL_DOMAIN_PHASE1G.md)
+- [mzML processing and spectral matching — Phase 1H](LCMSMS_ENGINE_PHASE1H.md)
+- [Batch quality control — Phase 1I](LCMSMS_VALIDATION_PHASE1I.md)
+- [Injection alignment and QC-RLSC — Phase 1J](LCMSMS_ALIGNMENT_PHASE1J.md)
 
-## 🔮 Vision
+## Molecular modelling and research
+- [Docking audit — Phase 1](DOCKING_AUDIT_PHASE1.md)
+- [ASP scientific benchmark — Phase 4](ASP_SCIENTIFIC_BENCHMARK_PHASE4.md)
+- [ASP scientific benchmark — Phase 5](ASP_SCIENTIFIC_BENCHMARK_PHASE5.md)
+- [ASP real benchmark — Phase 6](ASP_REAL_BENCHMARK_PHASE6.md)
+- [ASP real benchmark — Phase 7](ASP_REAL_BENCHMARK_PHASE7.md)
+- [Research structure pipeline — Phase 3](RESEARCH_PHASE3_STRUCTURE_PIPELINE.md)
+- [Research WT/variant comparison — Phase 4](RESEARCH_PHASE4_STRUCTURAL_COMPARISON.md)
+- [Research virtual screening — Phase 7](RESEARCH_PHASE7_VIRTUAL_SCREENING.md)
 
-In a world where biological data is growing exponentially, Nexora positions itself as a smart digital laboratory capable of:
-1. **Decoding** the language of life through automated genomic acquisition and analysis.
-2. **Anticipating** mutations and identifying potential bacterial resistance mechanisms.
-3. **Simulating** molecular ligand-protein interactions directly in the web browser.
-4. **Analyzing** environmental impacts on DNA stability using the heuristic HSA module; no quantum calculation is performed.
+## Validation and audits
+- [Release validation report](RELEASE_VALIDATION_REPORT.md)
+- [Experimental evidence model](EXPERIMENTAL_EVIDENCE.md)
+- [Experimental analytics](EXPERIMENTAL_ANALYTICS.md)
+- [Heuristic scientific hardening — Phase 9](HEURISTICS_SCIENTIFIC_HARDENING_PHASE9.md)
+- [Strategic architecture audit — Phase 0](STRATEGIC_ARCHITECTURE_AUDIT_PHASE0.md)
 
----
+## Documentation assets
 
-## 🌿 PhytoEvidence — Integrated Research View
+The canonical logo and curated application screenshots for Markdown documentation are stored in [assets](assets/). Application runtime images remain in <code>../frontend/images/</code>. Legacy top-level image paths are retained for existing release manifests and historical document links.
 
-Phase 1L joins the versioned botanical source registry, WCVP taxonomic proposals, source-backed plant–compound occurrence claims, LC-MS/MS evidence and curated experimental assay records without treating those domains as interchangeable. The authenticated, read-only candidate view is exposed at `GET /api/v1/phytochem/{candidate_id}/evidence-integration`.
+## Scientific limitations
 
-The integrated view preserves chemical identity, accepted WCVP nomenclature, occurrence review, MSI annotation status, QC-RLSC sample signals and experimental bioactivity as separate evidence domains. Non-administrators only see analytical and assay records from their own research studies. Fine-grained specimen coordinates and attachment storage paths are omitted. QC-RLSC outputs remain instrument signals, not absolute concentrations. Phase 1L-E projects existing assay measurements, endpoints and stored 4PL/bootstrap analyses through persisted screening-compound/candidate identifiers; it does not infer identity from names or SMILES and does not launch a new fit. An assay is `accepted_for_analysis` in this view only when its recorded reviewer is a different, active administrator. Administrative acceptance is not independent biological validation, and the projection does not infer efficacy, safety or clinical relevance.
-
-The Phase 1K external LC-MS/MS qualification remains a separate conditional gate. Green CI validates software behaviour; it does not establish that an external instrumental dataset has been qualified or experimentally processed.
-
-See:
-- [Phase 1L — Source Registry](PHYTOEVIDENCE_PHASE1L_SOURCE_REGISTRY.md)
-- [Phase 1L-B — Taxonomic Resolution](PHYTOEVIDENCE_PHASE1L_TAXONOMIC_RESOLUTION.md)
-- [Phase 1L-C — Occurrence Evidence](PHYTOEVIDENCE_PHASE1L_OCCURRENCE_EVIDENCE.md)
-- [Phase 1L-D — Integrated Evidence View](PHYTOEVIDENCE_PHASE1L_INTEGRATION.md)
-- [Phase 1L-E — Experimental Bioactivity Evidence Linkage](PHYTOEVIDENCE_PHASE1L_BIOACTIVITY_LINKAGE.md)
-
-## 🚀 Main Features
-
-### 1. Data Search and Acquisition (NCBI Entrez Integration)
-* Direct integration with the NCBI databases via the Entrez API.
-* Search and automatically download nucleotide sequences using Accession IDs.
-* Local PostgreSQL caching system to prevent redundant API queries.
-
-![NCBI Search](../images/Capture%20d%E2%80%99%C3%A9cran%20du%202026-04-15%2007-44-00.png)
-
----
-
-### 2. DNA / RNA Sequence Analysis
-* Nucleotide frequency calculations (DNA: A, T, C, G | RNA: A, U, C, G).
-* Automated mutation detection and variant reporting.
-* Antibiotic resistance prediction based on known genomic signatures.
-* Sequence distribution plotting with interactive charts (**Chart.js**).
-
-![FASTA Import](../images/Capture%20d%E2%80%99%C3%A9cran%20du%202026-03-04%2014-31-01.png)
-
----
-
-### 3. Transcription & Translation
-* Immediate DNA to mRNA transcription.
-* mRNA to Protein (peptide chain) translation.
-* Codon frequency and identification tables.
-
-![Transcription and Translation](../images/Capture%20d%E2%80%99%C3%A9cran%20du%202026-03-04%2014-32-05.png)
-
----
-
-### 4. Molecular Docking (Powered by AutoDock Vina & RDKit)
-* **Asynchronous Docking Jobs**: Submits docking simulations to dedicated background Celery workers, allowing the interface to remain perfectly responsive.
-* **Pre-seeded Ligand Examples**: A library of approximately 30 example molecules ready for docking; their presence does not constitute experimental validation.
-* **Chemical Properties Engine**: Uses **RDKit** to compute molecular descriptors in real time (Molecular weight, LogP, Hydrogen Bond Donors/Acceptors, Topological Polar Surface Area (TPSA), Lipinski's Rule of 5 compliance).
-* **3D Visualization**: Render ligand-protein docking poses using **Three.js** and **OrbitControls**.
-* **Structure input**: The lightweight mode uses an administrator-provided PDB. ColabFold/AlphaFold2 is optional and requires a separate heavyweight profile.
-* **Scientific interpretation**: Vina scores are empirical; ASP is post-processing and is not an experimental binding free energy.
-
-![3D Docking Visualization](../images/Capture%20d%E2%80%99%C3%A9cran%20du%202026-03-15%2014-58-05.png)
-
----
-
-### 5. Heuristic Stability Analysis (HSA)
-* Conceptual DNA stability simulation model inspired by composition-based heuristics and environmental factors (pedagogical proxy).
-* Evaluates genomic sequence vulnerability against environmental factors such as temperature, pH, radiation, and chemical exposure.
-* Computes mutation predictability, highlighting fragile zones, mutation types, and overall stability scores.
-
-![QSA Simulation](../images/Capture%20d%E2%80%99%C3%A9cran%20du%202026-04-15%2007-47-12.png)
-
----
-
-## 🏛️ System Architecture
-
-Nexora v2.0 is built on a containerized, event-driven, and micro-orchestrated architecture:
-
-```
-                        [ Client Browser ]
-                                │
-                                ▼ (Port 80)
-                         [ Nginx Web Proxy ]
-                         ├── / -> Static Frontend (HTML5 / CSS / Vanilla JS)
-                         └── /api/ -> [ FastAPI Backend ] (Port 8000)
-                                           │
-                        ┌──────────────────┴──────────────────┐
-                        ▼                                     ▼
-             [ PostgreSQL 16 DB ]                   [ Redis Task Broker ]
-             (Port 5434 -> 5432)                     (Port 6381 -> 6379)
-                        │                                     │
-                        │                                     ▼
-                [ Schema & Seed ]                   [ Celery Worker Queue ]
-               (Validated Ligands)                 (Docking, heavy Analysis, HSA)
-                                                              │
-                                                              ▼
-                                                    [ Celery Flower Monitor ]
-                                                           (Port 5555)
-```
-
----
-
-## 🛠️ Tech Stack
-
-* **Frontend**:
-  * Modern HTML5 / Vanilla CSS3 (Custom design, dark mode, responsive).
-  * JavaScript ES6 (Modular structure without bulky frameworks).
-  * **Three.js**: Interactive 3D molecular renderer.
-  * **Chart.js**: Analytical data visualization.
-* **Backend**:
-  * **FastAPI** (Python 3.12): High-performance asynchronous API, auto-documented with OpenAPI / Swagger.
-  * **Celery**: Asynchronous tasks processing (Docking, HSA, and large-sequence analysis).
-  * **Redis 7**: Fast caching layer and message broker for Celery queues.
-  * **PostgreSQL 16**: Relational storage (configured with custom indices and fuzzy matching via `pg_trgm`).
-* **Bioinformatics and Cheminformatics Engines**:
-  * **AutoDock Vina 1.2.5**: Molecular docking solver.
-  * **Biopython 1.83**: Nucleotide sequence handler and NCBI connection client.
-  * **RDKit 2024**: Cheminformatics descriptor calculations.
-
----
-
-## ⚙️ Installation and Setup (Docker)
-
-### 1. Prerequisites
-Ensure you have the following installed on your machine:
-* [Docker](https://docs.docker.com/get-docker/)
-* [Docker Compose](https://docs.docker.com/compose/install/)
-
-### 2. Configure Environment
-Copy the example environment configuration:
-```bash
-cp .env.example .env
-```
-Edit the `.env` file to customize settings:
-* Set your `NCBI_EMAIL` for NCBI Entrez query compliance.
-* Change default credentials (`DB_PASSWORD`, `SECRET_KEY`) for production environments.
-
-### 3. Build & Run
-Launch the entire system in the background:
-```bash
-docker compose up --build -d
-```
-
-### 4. Port Map Summary
-* 🖥️ **Web Application (Frontend)**: [http://localhost](http://localhost)
-* 📖 **API Docs (Swagger)**: [http://localhost/docs](http://localhost/docs)
-* 🌸 **Task Monitor (Celery Flower)**: [http://localhost:5555](http://localhost:5555)
-* 🗄️ **Database (PostgreSQL)**: Port `5434` (mapped to `5432` in containers).
-* 🔴 **Cache Broker (Redis)**: Port `6381` (mapped to `6379` in containers).
-
----
-
-## 🔒 Security & Performance Features
-* **Security Logs & Rate Limiting**: The `login_attempts` table records failed authentication instances to prevent brute force attacks.
-* **Password Hashing**: Done securely with **bcrypt**; API session management uses **JWT** tokens.
-* **Dedicated Task Queues**: Celery splits background tasks into separate queues (`docking`, `analysis`, `qsa`) so that long-running molecular simulations never choke the standard API requests.
-
----
-
-## 🤝 Contribution
-
-1. Fork the repository.
-2. Create a feature branch (`git checkout -b feature/amazing-feature`).
-3. Commit your changes (`git commit -m 'Add some amazing feature'`).
-4. Push to the branch (`git push origin feature/amazing-feature`).
-5. Open a Pull Request.
-
----
-
-## 📝 License
-
- See the [LICENSE](LICENSE) file for more details.
-
----
-
-### ⚠️ Scientific Disclaimer
-*Nexora is an experimental tool built for academic research and educational purposes. All computed binding energies and mutation predictability outcomes must be verified with in vitro and in vivo laboratory methods before any pharmaceutical, clinical, or diagnostic applications.*
-
-- `RESEARCH_PHASE7_VIRTUAL_SCREENING.md` — protocole de virtual screening contrôlé.
+N3XORA distinguishes software behaviour, computational hypotheses, documented associations and experimental observations. A docking score is not a measured affinity; a genotypic AMR marker is not an antibiogram; and a curated botanical occurrence record is not evidence of therapeutic efficacy. Consult the relevant phase document for the scope and validation status of each workflow.

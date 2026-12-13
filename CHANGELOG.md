@@ -4,6 +4,11 @@ Entries describe repository changes and do not imply experimental or clinical va
 
 ## Unreleased
 
+### Documentation and developer experience
+- Replace the mixed-language repository overview with an English README covering platform scope, architecture, setup and scientific limitations.
+- Add named documentation assets while preserving frontend runtime assets and legacy release-manifest paths.
+- Update the documentation index and legacy GitHub README pointer to prevent divergent descriptions and broken image links.
+
 ### Added
 - Demo profile: `make demo` builds and starts `api`, `db`, `redis` and `nginx`
   from `.env.demo`, waits for `/health`, then runs `backend/scripts/demo_seed.py`,
