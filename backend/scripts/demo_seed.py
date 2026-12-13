@@ -38,7 +38,7 @@ BASE_URL = os.environ.get("N3XORA_BASE_URL", "http://api:8000").rstrip("/")
 PUBLIC_URL = os.environ.get("N3XORA_PUBLIC_URL", "http://localhost:8080")
 EMAIL = os.environ.get("DEMO_USER_EMAIL", "demo@nexora.test")
 USERNAME = os.environ.get("DEMO_USER_NAME", "demo")
-PASSWORD = os.environ.get("DEMO_USER_PASSWORD", "demo-password-change-me")
+PASSWORD = os.environ.get("DEMO_USER_PASSWORD", "")
 
 STUDY_NAME = "Démonstration — criblage phytochimique Sahel (jeu de référence)"
 STUDY_PROFILE = "plasmodium_falciparum_sahel_v1"
@@ -184,6 +184,8 @@ def ensure_study(token: str) -> tuple[int, bool]:
 
 
 def main() -> int:
+    if not PASSWORD:
+        raise SeedError("DEMO_USER_PASSWORD manquant : exécuter backend/scripts/prepare_demo_env.py et charger .env.demo.local.")
     print("N3XORA — préparation de la démonstration")
     print(f"  API interne   : {BASE_URL}")
     print(f"  URL publique  : {PUBLIC_URL}")
