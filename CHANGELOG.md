@@ -4,6 +4,23 @@ Entries describe repository changes and do not imply experimental or clinical va
 
 ## Unreleased
 
+### Added
+- Demo profile: `make demo` builds and starts `api`, `db`, `redis` and `nginx`
+  from `.env.demo`, waits for `/health`, then runs `backend/scripts/demo_seed.py`,
+  which creates the demo account through the public API and verifies that the
+  reference data is loaded. See `docs/DEMO.md`.
+- `demo-smoke.yml` GitHub Actions workflow: builds the demo stack, polls
+  `/health` through nginx, runs the preparation pass twice (idempotency), checks
+  `/`, `/docs`, `/openapi.json` and the ligand endpoint, then tears the stack down.
+- `docker-compose.demo.yml` overlay and committed `.env.demo` values so a reviewer
+  needs no secret to run the platform.
+
+### Changed
+- `docker-compose.yml`: the Celery workers, the outbox and
+  scientific-workflow dispatchers and Flower now sit behind the `full` profile.
+  A bare `docker compose up -d` starts the four core services; add
+  `--profile full` for the asynchronous stack. No service definition changed.
+
 ### Security
 - Replace vulnerable python-jose usage with PyJWT and restrict JWT verification to HS256 with required exp and sub claims.
 - Update Biopython to 1.88 and keep Entrez/XML handling under regression testing.

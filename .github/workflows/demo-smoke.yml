@@ -1,0 +1,121 @@
+name: N3XORA demo smoke
+
+# Vérifie à chaque PR que la démonstration en une commande fonctionne
+# réellement : image construite, api + db + redis + nginx démarrés, /health
+# obtenu via nginx, compte de démonstration créé par l'API, données de
+# référence visibles.
+#
+# Ce job ne remplace pas `n3xora-bioevidence-tests.yml` : il ne teste aucune
+# règle scientifique, seulement le chemin d'entrée d'un relecteur.
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  demo-smoke:
+    name: Démo en une commande (/health + préparation)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Libérer de l'espace disque
+        # L'image API (numpy, scipy, rdkit, biopython) et les images de service
+        # dépassent l'espace libre par défaut du runner.
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+          df -h /
+
+      - name: Arrêter les services PostgreSQL préinstallés
+        # Le runner écoute déjà sur 5432 ; le compose publie 5434 mais pg_isready
+        # et les tests unitaires peuvent entrer en collision.
+        run: |
+          sudo systemctl stop postgresql 2>/dev/null || true
+          sudo systemctl stop mysql 2>/dev/null || true
+
+      - name: Vérifier que la configuration de démonstration est complète
+        run: |
+          test -f .env.demo || { echo ".env.demo manquant" >&2; exit 1; }
+          docker compose --env-file .env.demo -f docker-compose.yml \
+            -f docker-compose.demo.yml config >/dev/null
+          echo "Configuration Compose valide."
+
+      - name: Démarrer la pile de démonstration
+        run: |
+          mkdir -p storage/uploads storage/results storage/temp \
+            storage/african_libs storage/lcmsms storage/offline_packages \
+            storage/reference/amrfinder
+          chmod -R 0777 storage
+          docker compose --env-file .env.demo -f docker-compose.yml \
+            -f docker-compose.demo.yml up -d --build
+
+      - name: Attendre /health à travers nginx
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 3 http://localhost:8080/api/v1/health >/dev/null; then
+              echo "Pile prête après $i tentative(s)."
+              curl -fsS http://localhost:8080/api/v1/health
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "/health n'a pas répondu dans le délai imparti." >&2
+          docker compose --env-file .env.demo -f docker-compose.yml \
+            -f docker-compose.demo.yml ps >&2
+          docker compose --env-file .env.demo -f docker-compose.yml \
+            -f docker-compose.demo.yml logs --tail 150 api db nginx >&2
+          exit 1
+
+      - name: Jeter la passe de préparation de la démonstration
+        run: |
+          docker compose --env-file .env.demo -f docker-compose.yml \
+            -f docker-compose.demo.yml --profile demo run --rm demo-seed
+
+      - name: Vérifier les points d'entrée publics
+        run: |
+          set -euo pipefail
+          # Le front est servi par nginx.
+          curl -fsS -o /dev/null -w "front: %{http_code}\n" http://localhost:8080/
+          # La documentation OpenAPI est exposée en mode démonstration.
+          curl -fsS -o /dev/null -w "docs: %{http_code}\n" http://localhost:8080/docs
+          curl -fsS http://localhost:8080/openapi.json | head -c 200; echo
+          # Les données de référence sont bien chargées et lisibles sans jeton.
+          curl -fsS "http://localhost:8080/api/v1/ligands?limit=1" \
+            | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['total'] >= 1, d; print('ligands:', d['total'])"
+
+      - name: Vérifier que la préparation est idempotente
+        # Un relecteur doit pouvoir relancer `make demo` sur une pile déjà
+        # démarrée sans erreur.
+        run: |
+          docker compose --env-file .env.demo -f docker-compose.yml \
+            -f docker-compose.demo.yml --profile demo run --rm demo-seed
+
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: |
+          docker compose --env-file .env.demo -f docker-compose.yml \
+            -f docker-compose.demo.yml ps || true
+          docker compose --env-file .env.demo -f docker-compose.yml \
+            -f docker-compose.demo.yml logs --tail 200 || true
+
+      - name: Arrêter la pile
+        if: always()
+        run: |
+          docker compose --env-file .env.demo -f docker-compose.yml \
+            -f docker-compose.demo.yml down -v || true

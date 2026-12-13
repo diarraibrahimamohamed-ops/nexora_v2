@@ -1,0 +1,102 @@
+# N3XORA — raccourcis de développement et de démonstration.
+#
+# `make demo` est le chemin que doit suivre un relecteur : il construit l'image,
+# démarre api + db + redis + nginx, attend /health, joue la passe de préparation
+# et affiche l'URL à ouvrir. Aucun secret à fabriquer, aucun service à lancer à
+# la main.
+#
+# Le reste des cibles sert au développement quotidien.
+
+SHELL := /bin/bash
+COMPOSE := docker compose
+DEMO_COMPOSE := $(COMPOSE) --env-file .env.demo -f docker-compose.yml -f docker-compose.demo.yml
+DEMO_URL ?= http://localhost:8080
+HEALTH_ATTEMPTS ?= 60
+HEALTH_DELAY ?= 3
+
+.DEFAULT_GOAL := help
+.PHONY: help demo demo-up demo-seed demo-logs demo-down demo-reset \
+        up up-full down logs test test-postgres lint
+
+help: ## Affiche cette aide
+	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
+		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+
+# ---------------------------------------------------------------------------
+# Démonstration (une seule commande)
+# ---------------------------------------------------------------------------
+
+demo: ## Démarre la pile de démonstration et affiche l'URL à ouvrir
+	@echo "==> Préparation du répertoire de stockage partagé"
+	@# Les conteneurs tournent en UID 1000 : le volume lié doit être inscriptible
+	@# par cet UID quel que soit l'utilisateur de l'hôte (poste ou runner CI).
+	@mkdir -p storage/uploads storage/results storage/temp storage/african_libs \
+		storage/lcmsms storage/offline_packages storage/reference/amrfinder
+	@chmod -R 0777 storage
+	@echo "==> Construction et démarrage (api, db, redis, nginx)"
+	@$(DEMO_COMPOSE) up -d --build
+	@echo "==> Attente de $(DEMO_URL)/api/v1/health"
+	@for i in $$(seq 1 $(HEALTH_ATTEMPTS)); do \
+		if curl -fsS --max-time 3 "$(DEMO_URL)/api/v1/health" >/dev/null 2>&1; then \
+			echo "    pile prête après $$i tentative(s)"; \
+			break; \
+		fi; \
+		if [ "$$i" -eq "$(HEALTH_ATTEMPTS)" ]; then \
+			echo "    /health n'a pas répondu ; journaux de l'API :" >&2; \
+			$(DEMO_COMPOSE) logs --tail 80 api >&2; \
+			exit 1; \
+		fi; \
+		sleep $(HEALTH_DELAY); \
+	done
+	@$(DEMO_COMPOSE) --profile demo run --rm demo-seed
+
+demo-up: ## Démarre la pile de démonstration sans la passe de préparation
+	@mkdir -p storage/uploads storage/results storage/temp storage/african_libs \
+		storage/lcmsms storage/offline_packages storage/reference/amrfinder
+	@chmod -R 0777 storage
+	@$(DEMO_COMPOSE) up -d --build
+
+demo-seed: ## Rejoue la passe de préparation (idempotente)
+	@$(DEMO_COMPOSE) --profile demo run --rm demo-seed
+
+demo-logs: ## Suit les journaux de la démonstration
+	@$(DEMO_COMPOSE) logs -f --tail 100
+
+demo-down: ## Arrête la démonstration (les données restent dans le volume)
+	@$(DEMO_COMPOSE) down
+
+demo-reset: ## Arrête la démonstration et supprime le volume PostgreSQL
+	@$(DEMO_COMPOSE) down -v
+
+# ---------------------------------------------------------------------------
+# Développement
+# ---------------------------------------------------------------------------
+
+up: ## Démarre le socle de développement (api, db, redis, nginx)
+	@$(COMPOSE) up -d --build
+
+up-full: ## Démarre tous les services, workers Celery et Flower compris
+	@$(COMPOSE) --profile full up -d --build
+
+down: ## Arrête les services de développement
+	@$(COMPOSE) --profile full down
+
+logs: ## Suit les journaux de développement
+	@$(COMPOSE) logs -f --tail 100
+
+test: ## Lance la suite de tests dans un conteneur API jetable (SQLite, comme la CI)
+	@$(COMPOSE) up -d db redis
+	@$(COMPOSE) run --rm --no-deps -e DATABASE_URL=sqlite:///./ci_nexora.db \
+		-e SECRET_KEY=ci-only-secret-key-with-more-than-32-characters-2026 \
+		api pytest -q
+
+test-postgres: ## Lance la suite contre le PostgreSQL réel du compose
+	@$(COMPOSE) up -d db redis
+	@$(COMPOSE) run --rm --no-deps \
+		-e DATABASE_URL=postgresql://$${DB_USER:-nexora}:$${DB_PASSWORD:-nexora}@db:5432/$${DB_NAME:-nexora} \
+		api pytest -q tests/test_research_postgres_gate.py
+
+lint: ## Vérifie le style Python si ruff est installé
+	@command -v ruff >/dev/null 2>&1 \
+		&& ruff check backend/app backend/tests \
+		|| echo "ruff absent : installer avec 'pip install ruff' (facultatif)"

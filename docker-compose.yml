@@ -1,5 +1,16 @@
 # Environnement de DÉVELOPPEMENT (uvicorn --reload).
 # Ne pas présenter comme déploiement production.
+#
+# Profils Compose :
+#   (défaut)  api + db + redis + nginx — le socle suffisant pour ouvrir l'API,
+#             /docs et le front. C'est ce que démarre `make demo`.
+#   full      workers Celery, dispatchers outbox/workflow et Flower : à monter
+#             dès qu'une tâche doit être exécutée en asynchrone.
+#               docker compose --profile full up -d
+#   benchmark, amrfinder-db-init : outils ponctuels, inchangés.
+#
+# Le profil `demo` (voir docker-compose.demo.yml) ajoute les réglages
+# reproductibles d'une démonstration locale en une commande.
 version: "3.9"
 x-backend-build: &backend-build
   context: ./backend
@@ -42,6 +53,7 @@ services:
   # General scientific worker: one process slot remains available for
   # docking, HSA/QSA, structure and workflow validation tasks.
   worker:
+    profiles: ["full"]
     build: *backend-build
     command: celery -A app.workers.celery_app worker --loglevel=info -Q docking,qsa,structure,workflow --concurrency=1
     volumes:
@@ -58,6 +70,7 @@ services:
   # reserves one worker slot for analysis and prevents concurrent large
   # alignments from competing with each other on 8 GB development machines.
   analysis-worker:
+    profiles: ["full"]
     build: *backend-build
     command: celery -A app.workers.celery_app worker --loglevel=info -Q analysis --concurrency=1
     volumes:
@@ -72,6 +85,7 @@ services:
 
   # OpenMS feature finding loads chromatographic data into memory; isolate it.
   lcmsms-worker:
+    profiles: ["full"]
     build:
       context: ./backend
       dockerfile: Dockerfile.lcmsms
@@ -121,6 +135,7 @@ services:
     user: "1000:1000"
 
   outbox-dispatcher:
+    profiles: ["full"]
     build: *backend-build
     command: python -m app.workers.outbox_dispatcher
     volumes:
@@ -138,6 +153,7 @@ services:
     user: "1000:1000"
 
   scientific-workflow-dispatcher:
+    profiles: ["full"]
     build: *backend-build
     command: python -m app.workers.scientific_workflow_dispatcher
     volumes:
@@ -155,6 +171,7 @@ services:
     user: "1000:1000"
 
   flower:
+    profiles: ["full"]
     build: ./backend
     # Auth HTTP Basic obligatoire (FLOWER_BASIC_AUTH=user:pass dans .env)
     command: >

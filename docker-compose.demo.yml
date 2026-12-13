@@ -1,0 +1,66 @@
+# Overlay « démonstration » — à combiner avec docker-compose.yml :
+#
+#   docker compose --env-file .env.demo \
+#     -f docker-compose.yml -f docker-compose.demo.yml up -d
+#
+# ou, en une commande : `make demo` (voir Makefile).
+#
+# Objet : un relecteur doit voir la plateforme tourner sans monter 14 services
+# ni fabriquer de secrets. Cet overlay ne change aucune règle scientifique et
+# ne constitue pas un déploiement : DEBUG y est activé pour exposer /docs et
+# /openapi.json, les identifiants sont publics et jetables.
+#
+# Différences par rapport à l'environnement de développement :
+#   - image API sans AMRFinderPlus (build plus court, aucun binaire
+#     scientifique externe requis pour la démo) ;
+#   - uvicorn sans --reload (comportement proche d'un service réel) ;
+#   - configuration lue dans .env.demo, jamais dans le .env du développeur ;
+#   - front + API exposés via nginx sur http://localhost:8080 ;
+#   - service `demo-seed` : une passe idempotente qui crée le compte de démo et
+#     vérifie les endpoints principaux avant d'afficher la marche à suivre.
+
+services:
+  api:
+    # Tag explicite : le service `demo-seed` réutilise exactement la même image,
+    # donc un seul build effectif (le second est entièrement pris par le cache).
+    image: nexora-demo-api:local
+    build:
+      context: ./backend
+      args:
+        INSTALL_AMRFINDERPLUS: "false"
+        INSTALL_COLABFOLD: "false"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers
+    env_file: .env.demo
+    environment:
+      PYTHONPATH: /app
+      DEBUG: "true"
+
+  nginx:
+    ports:
+      - "8080:80"
+
+  demo-seed:
+    profiles: ["demo"]
+    image: nexora-demo-api:local
+    build:
+      context: ./backend
+      args:
+        INSTALL_AMRFINDERPLUS: "false"
+        INSTALL_COLABFOLD: "false"
+    # Script sans dépendance externe : il n'utilise que l'API HTTP publique,
+    # donc il prouve que la pile répond réellement, pas seulement que Python
+    # démarre.
+    entrypoint: ["python", "/app/scripts/demo_seed.py"]
+    environment:
+      PYTHONPATH: /app
+      N3XORA_BASE_URL: http://api:8000
+      DEMO_USER_EMAIL: ${DEMO_USER_EMAIL:-demo@nexora.test}
+      DEMO_USER_NAME: ${DEMO_USER_NAME:-demo}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-demo-password-change-me}
+    volumes:
+      - ./backend:/app
+    user: "1000:1000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: "no"
