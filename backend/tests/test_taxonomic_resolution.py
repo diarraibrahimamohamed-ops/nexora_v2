@@ -388,3 +388,71 @@ def test_taxonomic_resolution_db_constraint_blocks_same_creator_and_reviewer(db)
     with pytest.raises(IntegrityError):
         db.commit()
     db.rollback()
+
+def test_re_resolution_is_blocked_without_invalidating_existing_occurrence(monkeypatch, db, tmp_path):
+    monkeypatch.setattr(settings, "AFRICAN_LIBS_DIR", str(tmp_path))
+    second_taxon = accepted_match()
+    second_taxon["usage"].update({
+        "key": 300,
+        "name": "Acacia auriculiformis A.Cunn. ex Benth.",
+        "canonicalName": "Acacia auriculiformis",
+    })
+    observed_queries = []
+
+    def fake_get(url, *, params, timeout, headers):
+        observed_queries.append(params["scientificName"])
+        payload = second_taxon if params["scientificName"] == "Acacia auriculiformis" else accepted_match()
+        return FakeResponse(payload)
+
+    monkeypatch.setattr("app.services.taxonomic_resolution.httpx.get", fake_get)
+    candidate = candidate_row(db)
+
+    # Two proposals may exist while neither one has been accepted yet.
+    first = resolve_botanical_taxon(db, "Acacia mearnsii", candidate_id=candidate.id)
+    pending_second = resolve_botanical_taxon(
+        db, "Acacia auriculiformis", candidate_id=candidate.id
+    )
+    candidate.accepted_taxon = first.accepted_name
+    candidate.taxon_identifier = "WCVP:" + first.accepted_identifier
+    candidate.occurrence_status = OCCURRENCE_VERIFIED
+    candidate.occurrence_source = "https://doi.org/10.1234/old-taxon-occurrence"
+    db.commit()
+
+    review_taxon_resolution(
+        db,
+        first,
+        decision="accept",
+        reviewer="curator@example.org",
+        rationale="The original accepted taxon was reviewed against its WCVP record.",
+    )
+    db.commit()
+
+    # A stale pending proposal cannot overwrite the accepted taxon or its evidence.
+    with pytest.raises(TaxonomyResolutionError, match="déjà acceptée"):
+        review_taxon_resolution(
+            db,
+            pending_second,
+            decision="accept",
+            reviewer="another-curator@example.org",
+            rationale="Attempt to replace the previously accepted taxon.",
+        )
+    db.rollback()
+    db.refresh(candidate)
+    db.refresh(first)
+    db.refresh(pending_second)
+
+    assert first.review_status == "accepted"
+    assert pending_second.review_status == "pending_review"
+    assert candidate.taxon_identifier == "WCVP:200"
+    assert candidate.accepted_taxon == "Acacia mearnsii De Wild."
+    assert candidate.occurrence_status == OCCURRENCE_VERIFIED
+    assert candidate.occurrence_source == "https://doi.org/10.1234/old-taxon-occurrence"
+
+    # New proposals are rejected before a third external lookup or insert.
+    with pytest.raises(TaxonomyResolutionError, match="déjà acceptée"):
+        resolve_botanical_taxon(
+            db, "Acacia mearnsii", candidate_id=candidate.id
+        )
+    assert observed_queries == ["Acacia mearnsii", "Acacia auriculiformis"]
+    assert db.query(TaxonResolution).filter_by(candidate_id=candidate.id).count() == 2
+
