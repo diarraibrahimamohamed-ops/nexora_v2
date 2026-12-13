@@ -174,7 +174,13 @@ N3XORA is a **modular Docker Compose application**, not a collection of independ
 cp .env.example .env
 ~~~
 
-Edit the environment file and set secure values for the database password and application secret. Configure <code>NCBI_EMAIL</code> for Entrez requests. Do not commit environment files, API keys or private data.
+Edit the environment file and set secure values for the database password and application secret. Configure <code>NCBI_EMAIL</code> for Entrez requests. Before starting the <code>full</code> profile, also set a non-empty Flower HTTP Basic credential, for example:
+
+~~~bash
+FLOWER_BASIC_AUTH=flower:replace-with-a-long-random-password
+~~~
+
+The <code>full</code> profile starts Flower, and Docker Compose rejects an empty <code>FLOWER_BASIC_AUTH</code> value. Keep the credential private and do not commit <code>.env</code>, API keys or private data.
 
 ### 2. Start the full stack
 
