@@ -43,3 +43,21 @@ def test_settings_reject_postgres_password_placeholders(password):
     url = f"postgresql://nexora:{password}@db:5432/nexora"
     with pytest.raises(ValidationError):
         valid_settings(DATABASE_URL=url)
+
+
+def test_settings_accept_generated_demo_credentials_only_in_demo_environment():
+    configured = valid_settings(
+        ENVIRONMENT="demo",
+        SECRET_KEY="n3xora-demo-" + ("a" * 64),
+        DATABASE_URL="postgresql://nexora:demo_nexora_" + ("b" * 48) + "@db:5432/nexora",
+    )
+    assert configured.ENVIRONMENT == "demo"
+
+
+@pytest.mark.parametrize("overrides", [
+    {"SECRET_KEY": "n3xora-demo-" + ("a" * 64)},
+    {"DATABASE_URL": "postgresql://nexora:demo_nexora_" + ("b" * 48) + "@db:5432/nexora"},
+])
+def test_settings_reject_demo_marked_secrets_outside_demo_environment(overrides):
+    with pytest.raises(ValidationError, match="Demo-only credentials"):
+        valid_settings(**overrides)
