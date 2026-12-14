@@ -1,345 +1,261 @@
-# <p align="center"><img src="images/Nexora.png" alt="Nexora Logo" width="180"/><br>N3XORA v2.0</p>
-
+<!-- Canonical N3XORA repository overview. Keep claims aligned with implementation and validation status. -->
 <p align="center">
-  <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI"/>
-  <img src="https://img.shields.io/badge/Celery-37814A?style=for-the-badge&logo=celery&logoColor=white" alt="Celery"/>
-  <img src="https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white" alt="Redis"/>
-  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL"/>
-  <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"/>
-  <img src="https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=three.js&logoColor=white" alt="Three.js"/>
+  <img src="docs/assets/nexora-logo.png" alt="N3XORA logo" width="132">
 </p>
+<h1 align="center">N3XORA v2</h1>
+<p align="center"><strong>An evidence-traceable bioinformatics and computational research platform.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/diarraibrahimamohamed-ops/nexora_v2/actions/workflows/n3xora-bioevidence-tests.yml"><img src="https://github.com/diarraibrahimamohamed-ops/nexora_v2/actions/workflows/n3xora-bioevidence-tests.yml/badge.svg?branch=main" alt="BioEvidence CI"/></a>
-  <a href="https://github.com/diarraibrahimamohamed-ops/nexora_v2/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-blue.svg" alt="Apache License 2.0"/></a>
-  <a href="https://doi.org/10.5281/zenodo.23950814"><img src="https://zenodo.org/badge/1372364149.svg" alt="Zenodo DOI (all versions)"/></a>
+  <a href="https://github.com/diarraibrahimamohamed-ops/nexora_v2/actions/workflows/n3xora-bioevidence-tests.yml"><img src="https://github.com/diarraibrahimamohamed-ops/nexora_v2/actions/workflows/n3xora-bioevidence-tests.yml/badge.svg?branch=main" alt="BioEvidence CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-blue.svg" alt="Apache License 2.0"></a>
+  <a href="https://doi.org/10.5281/zenodo.23950814"><img src="https://zenodo.org/badge/1372364149.svg" alt="Zenodo DOI"></a>
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
+  <img src="https://img.shields.io/badge-Docker-Compose-2496ED?logo=docker&logoColor=white" alt="Docker Compose">
 </p>
 
 ---
 
-## 🔬 Description
+## Overview
 
-**Nexora v2.0** est une plateforme web moderne et conteneurisée pour l'analyse bioinformatique de séquences ADN/ARN, la simulation de docking moléculaire et l'analyse heuristique de stabilité génomique (HSA, ex-QSA — aucun calcul quantique). 
+**N3XORA** is an actively developed research platform combining molecular sequence analysis, variant-oriented research workflows, molecular docking, antimicrobial-resistance evidence, and phytochemical / LC-MS/MS data workflows.
 
-Initialement conçue avec une architecture PHP monolithique, la version **v2.0** a été entièrement refondue pour offrir une infrastructure en couches conteneurisée et asynchrone basée sur **FastAPI** (Python 3.12), **Celery** pour la file de tâches asynchrones, **Redis** comme broker, et **PostgreSQL 16** pour la persistance des données. L'interface utilisateur moderne en **HTML5/Vanilla CSS/JavaScript (ES6)** est servie de façon performante par un proxy inverse **Nginx**.
+Version 2 is delivered as a modular Docker Compose application. FastAPI exposes the scientific and operational APIs; PostgreSQL stores application data, provenance records and workflow state; Redis brokers asynchronous jobs; Celery workers execute longer-running analyses; and Nginx serves the web interface and routes API requests.
+
+The platform is designed to make computational work inspectable: inputs, references, parameters, execution records and evidence status matter as much as the resulting score or visualization.
+
+## At a glance
+
+| Area | Current scope |
+|---|---|
+| Sequence bioinformatics | NCBI Entrez acquisition, DNA/RNA analysis, sequence statistics, transcription and translation |
+| Variant research | Traceable variant and target records, with an explicit variant-to-protein bridge |
+| Molecular modelling | Structure provenance, pocket-oriented workflows, AutoDock Vina docking and 3D visualization |
+| Antimicrobial resistance | Genotypic determinant reporting with method and evidence context; AMRFinderPlus support |
+| HSA | Exploratory, composition-based heuristic stability indicators; no quantum calculation |
+| LC-MS/MS | OpenMS / matchms processing, quality-control reporting, injection alignment and QC-RLSC |
+| PhytoEvidence | Source registry, WCVP taxonomy, plant–compound occurrence evidence and assay linkage |
+| Research orchestration | Versioned scientific workflows, review gates, provenance manifests and audit history |
+
+## Application preview
+
+These are curated documentation assets. The application's runtime images remain in the frontend directory.
+
+<p align="center">
+  <img src="docs/assets/screenshots/sequence-search.png" alt="NCBI nucleotide sequence search results" width="48%">
+  <img src="docs/assets/screenshots/dna-sequence-analysis.png" alt="DNA sequence analysis with nucleotide distribution and variant display" width="48%">
+</p>
+<p align="center">
+  <img src="docs/assets/screenshots/transcription-translation.png" alt="DNA transcription and protein translation output" width="48%">
+  <img src="docs/assets/screenshots/molecular-docking-3d.png" alt="Three-dimensional molecular docking poses and ligand visualization" width="48%">
+</p>
 
 ---
 
-### Hardening scientifique des heuristiques
+## Scientific capabilities
 
-N3XORA distingue les **signaux heuristiques** des conclusions biologiques : les signatures génomiques sont des descripteurs contextuels, la résistance antimicrobienne rapporte des déterminants génotypiques avec leur méthode et leur niveau de preuve sans fabriquer de pourcentage, et HSA reste un indice exploratoire sans probabilité de mutation. Pour les bactéries, AMRFinderPlus est le moteur privilégié lorsqu’il est installé; un antibiogramme reste nécessaire pour une conclusion phénotypique.
+### DNA and RNA sequence analysis
 
-## 🔬 Domaine expérimental LC-MS/MS — Phases 1G à 1K
+- Retrieve nucleotide sequences from NCBI through Entrez and retain local records for reuse.
+- Analyse DNA and RNA composition and sequence-level properties.
+- Transcribe DNA to RNA and translate coding sequences into peptide sequences.
+- Route inputs above 50,000 bases, or requests explicitly marked for asynchronous execution, through the dedicated analysis workflow.
+- Preserve input and output hashes and execution provenance for supported asynchronous analyses.
 
-Le domaine LC-MS/MS est désormais intégré dans la branche principale jusqu'à la Phase 1J :
+### Variant and antimicrobial-resistance research
 
-| Phase | Fonction | État |
+N3XORA provides traceable variant and research-target records and a deterministic bridge from an explicitly verified protein substitution to a variant protein sequence.
+
+For bacterial antimicrobial-resistance work, AMRFinderPlus can report known genotypic determinants when the executable and reference database are available. A determinant hit is not an antibiogram, a clinical resistance probability or proof of phenotypic resistance. Phenotypic interpretation still requires appropriate laboratory susceptibility testing.
+
+### Molecular docking and structural workflows
+
+The docking workflow uses **AutoDock Vina** for empirical docking scores, **RDKit** for ligand descriptors and **Three.js** for interactive molecular visualization. Structure inputs and their provenance are retained in the research workflow.
+
+N3XORA distinguishes experimental structures from predicted models, docking scores from measured binding affinities, Vina scoring from ASP pose-aggregation post-processing, and computational hypotheses from biological or clinical conclusions. A successful docking run is not evidence of therapeutic efficacy.
+
+### Heuristic Stability Analysis (HSA)
+
+HSA provides exploratory sequence-composition and environment-oriented indicators. It is a heuristic analysis layer, not a quantum simulation, molecular-dynamics engine or validated mutation predictor. Its outputs should be interpreted as descriptive research signals only.
+
+### N3XORA-Sahel BioEvidence and PhytoEvidence
+
+The Sahel research layer connects source and isolate records, variants, protein targets, structure provenance, pockets, docking runs and evidence-aware interpretation.
+
+PhytoEvidence adds a versioned source registry and linked evidence domains: botanical identity and WCVP taxonomic resolution; plant–compound occurrence claims with references and human review; LC-MS/MS annotations and approved QC-RLSC sample signals; and existing experimental assay records linked through persisted identifiers.
+
+These domains remain distinct. A taxonomic match does not identify a physical specimen; an occurrence record does not prove pharmacological activity; an assay projection does not independently validate a biological claim; and a docking score does not establish efficacy, safety or clinical relevance.
+
+### LC-MS/MS workflow
+
+The integrated LC-MS/MS domain currently includes:
+
+| Phase | Scope | Status |
 |---|---|---|
-| 1G | Provenance botanique, échantillons, extractions, lots et artefacts LC-MS/MS | Intégrée |
-| 1H | Traitement mzML avec OpenMS et matching spectral matchms | Intégrée |
-| 1I | Validation QC des lots et rapports reproductibles | Intégrée |
-| 1J | Alignement inter-injections et correction QC-RLSC sur pooled-QC | Intégrée |
-| 1K | Qualification expérimentale externe des phases 1G–1J | Gate K0 conditionnelle — non validée |
+| 1G | Botanical provenance, samples, extractions, batches and LC-MS/MS artefacts | Integrated |
+| 1H | mzML processing with OpenMS and spectral matching with matchms | Integrated |
+| 1I | Batch QC validation and reproducible reports | Integrated |
+| 1J | Injection alignment and QC-RLSC correction using pooled-QC samples | Integrated |
+| 1K | External experimental qualification of phases 1G–1J | Conditional gate; not yet validated |
 
-La fusion de la Phase 1J est enregistrée dans le commit 3081360754b3b235211afa7dcd7c91f8afb5ad0e. La CI post-fusion 41329144891 est verte.
-
-### Phase 1K : validation, pas extension algorithmique
-
-Le candidat prioritaire pour la branche phytochimique est [MTBLS13040](https://www.ebi.ac.uk/metabolights/MTBLS13040), une étude publiée sur l'écorce d'**Acacia mearnsii** : huit conditions d'extraction, UHPLC-QTOF-MS en ESI positif/négatif, pooled-QC, blancs de solvant/procédé et acquisition MS/MS DDA. La publication décrit aussi les fichiers Bruker `.d`, leur conversion en mzML et le dépôt des données brutes dans MetaboLights ([article, DOI 10.1007/s00216-026-06496-0](https://doi.org/10.1007/s00216-026-06496-0)). **Ces faits publiés ne constituent pas un K0 validé par Nexora** : l'archive actuelle, les fichiers et correspondances ISA-Tab, la licence propre à l'accession et l'ordre d'injection restent à vérifier.
-
-[MTBLS679](https://www.ebi.ac.uk/metabolights/MTBLS679) est conservé comme candidat botanique de soutien, mais en acquisition positive uniquement. [MTBLS15740](https://www.ebi.ac.uk/metabolights/MTBLS15740), sur matrices de souris, reste un candidat LC-MS/MS biomédical général et non un benchmark phytochimique. Le registre des trois candidats est dans [benchmarks/lcmsms/phase1i/datasets.json](benchmarks/lcmsms/phase1i/datasets.json).
-
-Le protocole et l'outil d'inventaire sont dans [benchmarks/lcmsms/phase1k](benchmarks/lcmsms/phase1k/README.md). Après clonage, depuis la racine du dépôt :
+**Phase 1K is a validation gate, not a claim that an external experimental dataset has already been processed or qualified by N3XORA.** CI validates software behaviour; it does not establish experimental validity. See the [Phase 1K experimental qualification protocol](benchmarks/lcmsms/phase1k/README.md) for the K0 eligibility review and dataset-inventory procedure. From the repository root, the first read-only inventory command is:
 
 ~~~bash
 python tools/lcmsms_dataset_inventory.py MTBLS13040
 ~~~
 
-L'outil est en lecture seule sur l'archive publique : il télécharge uniquement les métadonnées ISA-Tab, calcule leurs SHA-256 et inventorie les fichiers ainsi que les conteneurs Bruker `.d`. Il ne télécharge pas les données instrumentales. K0 exige une archive complète, les fichiers ISA-Tab requis téléchargés, des références raw/derived résolues et une revue humaine liée à l'accession sur la licence, les rôles QC, la polarité, l'ordre d'injection et la conversion éventuelle.
+### Research workflow and provenance
 
-La CI post-fusion du socle K0 est verte ([run 41340571258](https://github.com/diarraibrahimamohamed-ops/nexora_v2/actions/runs/41340571258)). Elle valide le comportement logiciel, **pas** la validité expérimentale de MTBLS13040. Aucun fichier instrumental réel n'a été traité par Nexora ; aucun résultat analytique expérimental n'est revendiqué. Le passage à K0 reste bloqué tant que la licence de l'accession, les correspondances échantillon–fichier, les rôles des pooled-QC/blancs, les polarités et l'ordre d'injection n'ont pas été confirmés par une revue humaine documentée. Les phases PhytoEvidence 1L-B à 1L-E ne lèvent pas ce gate expérimental.
-
-## 🧪 N3XORA-Sahel BioEvidence
-
-N3XORA-Sahel étend les modules bioinformatiques existants par une couche de preuves traçables, des profils de recherche, un catalogue de candidats phytochimiques africains, un screening sous gate de curation et un assistant local facultatif.
-
-Le guide opératoire détaillé couvre la configuration, les migrations, l'import de la bibliothèque Sahel 50/ANPDB/AfroDb/WANPDB, les conditions de curation, le cache hors ligne, Gemma 2B via Ollama et le contrôle de disponibilité d'AMRFinderPlus : [Runbook N3XORA-Sahel BioEvidence](docs/N3XORA_SAHEL_BIOEVIDENCE_RUNBOOK.md).
-
-**Limites scientifiques :** une identité chimique résolue et une occurrence botanique documentée ne démontrent pas une efficacité thérapeutique. Les scores de docking restent exploratoires; AMRFinderPlus ne remplace pas un antibiogramme.
-
-## 🌿 PhytoEvidence — Phase 1L
-
-Le chantier PhytoEvidence complète le catalogue N3XORA-Sahel sans remplacer la qualification instrumentale de la Phase 1K. La première livraison ajoute un [registre versionné des sources botaniques, ethnobotaniques et phytochimiques](docs/PHYTOEVIDENCE_PHASE1L_SOURCE_REGISTRY.md) et une API authentifiée en lecture seule : `GET /api/v1/phytochem/sources`.
-
-Le registre documente 16 sources, leurs périmètres, conditions de réutilisation et décisions d'intégration. Les données à licence CC0/CC BY pourront être auditées en priorité (Dr. Duke, COCONUT, ChEBI) ; les sources CC BY-NC/CC BY-NC-ND, les licences par dataset/enregistrement et les droits non confirmés restent soumis à leurs gates propres.
-
-**Phase 1L-B — Botanical Identity & Taxonomic Resolution :** les noms scientifiques sont rapprochés du référentiel WCVP v16 via l'API GBIF ChecklistBank v2, en ciblant explicitement le dataset WCVP (DOI 10.15468/6h8ucr). Les propositions, synonymes, noms acceptés, rangs, scores de rapprochement, réponses et empreintes sont conservés. Une revue humaine explicite est obligatoire avant acceptation. Cette résolution ne valide ni l'identification d'un spécimen physique ni l'occurrence d'un composé dans une plante.
-
-**Phase 1L-C — Plant–Compound Occurrence Evidence :** les preuves d'occurrence sont désormais enregistrées séparément du candidat, avec référence, partie végétale, résolution WCVP, spécimen et chaîne échantillon → extraction → fraction. Une preuve LC-MS/MS doit pointer vers une annotation acceptée MSI niveau 1 et une observation du même échantillon. Les propositions restent en attente jusqu'à revue humaine ; les décisions conservent la provenance et l'empreinte SHA-256. Voir [la documentation Phase 1L-C](docs/PHYTOEVIDENCE_PHASE1L_OCCURRENCE_EVIDENCE.md).
-
-**Phase 1L-D — Integrated Phytochemical Evidence View :** une API en lecture seule relie identité chimique, nomenclature WCVP, preuves d'occurrence, vouchers botaniques, annotations MSI et signaux QC-RLSC approuvés. Les données LC-MS/MS sont limitées aux études visibles pour l'utilisateur, les localisations botaniques précises ne sont pas exposées et les intensités restent des signaux instrumentaux (pas des concentrations absolues). Les workflows de correction QC-RLSC doivent être approuvés par un administrateur actif distinct de leur propriétaire ; une auto-approbation n'autorise pas l'exposition du signal. Aucun nouvel enregistrement scientifique n'est créé et aucune activité pharmacologique ou efficacité clinique n'est déduite. Voir [la documentation Phase 1L-D](docs/PHYTOEVIDENCE_PHASE1L_INTEGRATION.md).
-
-
-**Phase 1L-E — Experimental Bioactivity Evidence Linkage :** la vue PhytoEvidence (`GET /api/v1/phytochem/{candidate_id}/evidence-integration?assay_limit=50`) relie les dossiers d'essai au candidat via les identifiants persistés `screening_compound_id`, `phytochem_candidate_id` et les identifiants secondaires `phytochem_candidate_ids` ; aucun lien n'est inféré à partir d'un nom ou d'une similarité SMILES. Elle expose les mesures sélectionnées, les réplicats biologiques, les endpoints, les analyses 4PL déjà calculées, les intervalles bootstrap, les résumés par concentration, les courbes ajustées, les empreintes et les avertissements qualité. Les essais sont limités aux études visibles par l'utilisateur ; l'acceptation `accepted_for_analysis` exige un réviseur administrateur actif distinct du créateur, contrôlé à la revue et dans la projection. Cette acceptation administrative ne constitue pas une validation biologique indépendante. La projection ne recalcule pas l'IC50/EC50 et ne déduit ni efficacité, ni sécurité, ni pertinence clinique. Voir [la documentation Phase 1L-E](docs/PHYTOEVIDENCE_PHASE1L_BIOACTIVITY_LINKAGE.md).
-
-
-**État d'intégration — 3 novembre 2026 :** les phases PhytoEvidence 1L-B, 1L-C, 1L-D et 1L-E sont intégrées dans `main` par le commit `2f33d06d80f06e34cbc8c30aa48a831865ca6b94` (PR [#30](https://github.com/diarraibrahamimohamed-ops/nexora_v2/pull/30)). La CI post-fusion sur ce commit est verte ([run 41719640849](https://github.com/diarraibrahamimohamed-ops/nexora_v2/actions/runs/41719640849)). Cela valide les contrôles logiciels automatisés, pas une activité pharmacologique réelle ni le benchmark instrumental Phase 1K.
+Research workflows use explicit state transitions, auditable events and reproducible computational inputs. Human review steps remain distinct from computational tasks. Workflow records preserve references, parameters, hashes and execution metadata where supported.
 
 ---
 
-## 🚀 Fonctionnalités Clés
+## Architecture
 
-### 🧬 1. Biologie Moléculaire & Analyse de Séquences
-* **Intégration NCBI (Entrez API) & Cache local** : Recherche et téléchargement automatique de séquences de nucléotides via leur identifiant d'accession NCBI. Les séquences sont mises en cache dans PostgreSQL pour optimiser les performances.
-* **Analyse de Séquences** : Calcul de la fréquence des nucléotides (A, T, C, G pour l'ADN ; A, U, C, G pour l'ARN), composition, masse moléculaire et indicateurs biochimiques.
-* **Transcription et Traduction** : Transcription d'ADN en ARNm et traduction d'ARNm en séquences peptidiques (protéines) avec identification des codons.
-* **Visualisation Analytique** : Graphiques dynamiques de distribution des bases générés via **Chart.js**.
+N3XORA is a **modular Docker Compose application**, not a collection of independently deployed microservices.
 
-### 🔑 2. Détection de Mutations & Profils de Résistance
-* **Détection de Variants (Mutations)** : Identification automatique des mutations et des variants génétiques par rapport à des signatures de référence.
-* **Profils de Résistance aux Antibiotiques** : Analyse et détection automatique des gènes et mutations conférant des résistances bactériennes avec génération de scores de résistance.
+~~~text
+                         Browser
+                            |
+                            v
+                     Nginx reverse proxy
+                       /          \
+                      v            v
+              Static frontend   FastAPI API
+                                   |
+                                   v
+                               PostgreSQL
+                         records, provenance,
+                         workflow state, outbox
+                                   |
+                      +------------+------------+
+                      |                         |
+                      v                         v
+             Workflow dispatcher         Outbox dispatcher
+                      |                         |
+                      +------------+------------+
+                                   |
+                                   v
+                              Redis broker
+                                   |
+                 +-----------------+-----------------+
+                 |                 |                 |
+                 v                 v                 v
+           General worker    Analysis worker    LC-MS/MS worker
+           docking /        sequence jobs      mzML / QC jobs
+           research jobs
+~~~
 
-### 🧪 3. Docking Moléculaire (Moteur AutoDock Vina)
-* **Docking Asynchrone** : Soumission de simulations de docking ligand-récepteur gérées en arrière-plan par des workers **Celery** pour éviter de bloquer l'interface.
-* **Base de Données de Ligands** : environ 30 exemples pré-enregistrés (Paracétamol, Ibuprofène, Aspirine, Caféine, Morphine, Imatinib, Ritonavir, Remdesivir, Quercétine, Curcumine, etc.); leur présence ne constitue pas une validation expérimentale.
-* **Calculs Physico-chimiques** : Intégration de **RDKit** pour évaluer les propriétés moléculaires en temps réel (LogP, masse moléculaire, donneurs/accepteurs de liaisons hydrogène, surface polaire TPSA, score Lipinski).
-* **Visualisation 3D** : Rendu interactif des poses ligand-protéine via **Three.js** et **OrbitControls**.
-* **Récepteur** : Le mode léger utilise un PDB fourni par l'administrateur depuis RCSB PDB ou ESMFold ou AlphaFold DB. ColabFold/AlphaFold2 est optionnel et n'est pas requis par l'image de base.
-* **Interprétation** : Vina produit des scores empiriques; ASP est un post-traitement clusterisé et non une énergie libre expérimentale.
+### Technology stack
 
-### 4. HSA (Heuristic Stability Analysis)
-* **Simulation asynchrone HSA** : proxy pédagogique de stabilité face à des facteurs environnementaux (température, pH, stress). **Pas de mécanique quantique.**
-* **Scores HSA-2.0** : GC%, GC-skew, entropie de Shannon, Tm nearest-neighbor local et hétérogénéité — indice exploratoire non validé comme prédicteur de mutation.
-
----
-
-## 🏛️ Architecture Technique
-
-Nexora v2 utilise une architecture en couches conteneurisée et asynchrone (monolithe modulaire Docker Compose — environnement de développement) :
-
-```
-                        [ Navigateur Client ]
-                                  │
-                                  ▼ (Port 80)
-                       [ Proxy Inverse Nginx ]
-                         ├── / -> Frontend statique (HTML5 / CSS / JS)
-                         └── /api/ -> [ FastAPI Backend ] (Port 8000)
-                                           │
-                                           ▼
-                              [ PostgreSQL 16 ]
-                         données, preuves, workflows,
-                         manifests, historiques, outbox
-                                           ▲
-                                           │
-                 ┌─────────────────────────┴─────────────────────────┐
-                 │                                                   │
-       [ Scientific Workflow Dispatcher ]                  [ Outbox Dispatcher ]
-       réclame les étapes DAG et crée                       publie les tâches
-       les intentions d'exécution                           transactionnelles
-                 │                                                   │
-                 └─────────────────────────┬─────────────────────────┘
-                                           ▼
-                                  [ Redis Task Broker ]
-                                           │
-                ┌──────────────────────────┼──────────────────────────┐
-                ▼                          ▼                          ▼
-       [ Worker général ]          [ Analysis worker ]        [ LC-MS/MS worker ]
-       concurrency = 1             queue analysis              queue lcmsms
-       docking, qsa,                concurrency = 1             concurrency = 1
-       structure, workflow
-                │                          │                          │
-                └──────────────────────────┴──────────────────────────┘
-                                           │
-                                           ▼
-                               [ Celery Flower Monitor ]
-                                      (Port 5555)
-```
+| Layer | Main technologies |
+|---|---|
+| Web interface | HTML5, CSS3, JavaScript ES6, Three.js, Chart.js |
+| API | FastAPI, Python 3.12 |
+| Background processing | Celery |
+| Task broker | Redis 7 |
+| Persistence | PostgreSQL 16 |
+| Reverse proxy | Nginx |
+| Bioinformatics | Biopython, NCBI Entrez |
+| Cheminformatics / docking | RDKit, AutoDock Vina |
+| LC-MS/MS | OpenMS, matchms |
+| AMR analysis | AMRFinderPlus (optional runtime dependency) |
 
 ---
 
-## 🛠️ Stack Technologique
+## Quick start with Docker
 
-* **Frontend** :
-  * HTML5 / CSS3 pur (Thème sombre moderne, design premium et responsive).
-  * JavaScript ES6 (Architecture modulaire sans framework lourd).
-  * **Three.js** : Moteur de rendu 3D moléculaire interactif.
-  * **Chart.js** : Visualisation des données analytiques et statistiques.
-* **Backend** :
-  * **FastAPI** (Python 3.12) : API REST moderne, asynchrone, documentée automatiquement via Swagger.
-  * **Celery** : Tâches lourdes asynchrones — docking Vina, HSA, et analyse de séquences au-delà du seuil navigateur.
-  * **Redis 7** : Broker de messages pour Celery (pas de cache applicatif de résultats docking branché).
-  * **PostgreSQL 16** : Base de données relationnelle robuste (recherche textuelle avancée avec index GIN et extension `pg_trgm`).
-* **Moteurs de Calcul Bioinformatique** :
-  * **AutoDock Vina** : moteur de docking. **ASP** = Agrégation Statistique des Poses (post-traitement Boltzmann), pas une méthode de docking autonome.
-  * **Biopython 1.83** : Manipulation de structures 3D et accès aux APIs NCBI Entrez.
-  * **RDKit 2024** : Outil de calcul de descripteurs et propriétés chimiques des ligands.
-  * **ColabFold 1.6.2** : Profil optionnel dans `backend/requirements-structure.txt`, destiné aux machines disposant de ressources suffisantes.
+### Prerequisites
 
----
+- Docker Engine
+- Docker Compose plugin
 
-## ⚙️ Configuration & Lancement (Docker)
+### 1. Prepare the environment
 
-### 1. Prérequis
-Assurez-vous d'avoir installé sur votre machine :
-* [Docker](https://docs.docker.com/get-docker/)
-* [Docker Compose](https://docs.docker.com/compose/install/)
-
-### 2. Configuration de l'environnement
-Copiez le fichier d'exemple et configurez vos variables (notamment l'email NCBI et la clé secrète JWT) :
-```bash
+~~~bash
 cp .env.example .env
-```
-Éditez le fichier `.env` si nécessaire :
-* `NCBI_EMAIL` : Votre adresse email pour les requêtes à l'API Entrez.
-* `DB_PASSWORD` : Mot de passe de la base de données PostgreSQL.
-* `SECRET_KEY` : Clé secrète de chiffrement des tokens de session.
-* `STRUCTURE_PROVIDER=auto_rcsb` pour rechercher automatiquement un PDB expérimental à partir de la séquence; `RECEPTOR_PDB_PATH` reste disponible en mode administrateur explicite.
+~~~
 
-### 3. Lancement de l'application
-Démarrez l'ensemble de la stack technique avec Docker Compose :
-```bash
+Edit the environment file and set secure values for the database password and application secret. Configure <code>NCBI_EMAIL</code> for Entrez requests. Before starting the <code>full</code> profile, also set a non-empty Flower HTTP Basic credential, for example:
+
+~~~bash
+FLOWER_BASIC_AUTH=flower:replace-with-a-long-random-password
+~~~
+
+The <code>full</code> profile starts Flower, and Docker Compose rejects an empty <code>FLOWER_BASIC_AUTH</code> value. Keep the credential private and do not commit <code>.env</code>, API keys or private data.
+
+### 2. Start the full stack
+
+~~~bash
 docker compose --profile full up --build -d
-```
+~~~
 
-Le mode Docker standard n'installe pas ColabFold. Son profil optionnel se construit avec `docker build --build-arg INSTALL_COLABFOLD=true -f backend/Dockerfile .`; cette pile nécessite davantage de mémoire, des dépendances JAX/OpenMM et des bases MSA.
+The default Compose profile starts the core application services. The <code>full</code> profile also starts the background workers, dispatchers and Flower task monitor required for the complete asynchronous workflows.
 
-### 4. Accès aux services
-Une fois les conteneurs démarrés, l'application est accessible aux adresses suivantes :
-* 🖥️ **Interface Web (Frontend)** : [http://localhost](http://localhost)
-* 📖 **Documentation API (FastAPI Swagger)** : [http://localhost/docs](http://localhost/docs)
-* 🌸 **Celery Flower** (auth Basic via `FLOWER_BASIC_AUTH`) : [http://localhost:5555](http://localhost:5555)
-* 🗄️ **Base de données PostgreSQL** : Accessible sur le port `5434` (externe) / `5432` (interne).
-* 🔴 **Redis** : Accessible sur le port `6381` (externe) / `6379` (interne).
+### 3. Open the application
 
----
+| Service | Address |
+|---|---|
+| Web application | [http://localhost](http://localhost) |
+| FastAPI / OpenAPI documentation | [http://localhost/docs](http://localhost/docs) |
+| Celery Flower monitor | [http://localhost:5555](http://localhost:5555) |
 
-## 📸 Aperçus de l'Application
+Flower should be protected with the configured <code>FLOWER_BASIC_AUTH</code> credentials. PostgreSQL and Redis are exposed on host ports <code>5434</code> and <code>6381</code> respectively by the development Compose configuration.
 
-* **Acquisition de séquences NCBI** :
-  ![NCBI Search](images/Capture%20d%E2%80%99%C3%A9cran%20du%202026-04-15%2007-44-00.png)
-  
-* **Transcription & Traduction** :
-  ![Transcription Translation](images/Capture%20d%E2%80%99%C3%A9cran%20du%202026-03-04%2014-32-05.png)
+### Optional isolated demo
 
-* **Visualisation 3D de Docking Moléculaire** :
-  ![3D Docking](images/Capture%20d%E2%80%99%C3%A9cran%20du%202026-03-15%2014-58-05.png)
+The repository also provides an isolated demo profile:
 
-* **Analyse Heuristique de Stabilité (HSA)** :
-  ![QSA Analysis](images/Capture%20d%E2%80%99%C3%A9cran%20du%202026-04-15%2007-47-12.png)
+~~~bash
+make demo
+~~~
 
----
+See the [demo guide](docs/DEMO.md) for generated local credentials, the isolated Compose project and smoke-check behaviour.
 
-## 🔒 Sécurité et Performance
-* **Rate Limiting & Protection Brute-force** : `login_attempts` avec IP transmise par le proxy ; compteurs indépendants sur une fenêtre glissante de 15 min — 5 échecs par identifiant et 20 par IP — afin d'éviter qu'un seul compte bloque tous les utilisateurs partageant une même sortie NAT/proxy.
-* **Chiffrement** : Hashage des mots de passe avec **bcrypt** et authentification par token **JWT** sécurisé.
-* **Séparation des files de tâches Celery** : les files `docking`, `qsa` (HSA), `structure`, `workflow`, `analysis` et `lcmsms` sont traitées par trois workers isolés : worker général (concurrency 1), worker `analysis` (concurrency 1) et worker LC-MS/MS (concurrency 1). Les dispatchers lisent l'état persistant et publient les intentions via l'outbox transactionnelle.
+### Resource-intensive structure prediction
+
+The standard Docker setup does not install ColabFold. Its optional build profile requires substantially more memory and additional scientific dependencies and databases. It is not required to run the standard application.
 
 ---
 
-## 🤝 Contribution
+## Documentation
 
-1. Forkez le projet
-2. Créez une branche thématique (`git checkout -b feature/nouvelle-fonctionnalite`)
-3. Commitez vos modifications (`git commit -am 'Ajoute une fonctionnalité'`)
-4. Poussez sur votre branche (`git push origin feature/nouvelle-fonctionnalite`)
-5. Ouvrez une Pull Request
+- [Documentation index](docs/README.md)
+- [N3XORA-Sahel BioEvidence runbook](docs/N3XORA_SAHEL_BIOEVIDENCE_RUNBOOK.md)
+- [AMRFinderPlus setup](docs/AMRFINDERPLUS_SETUP.md)
+- [PhytoEvidence source registry](docs/PHYTOEVIDENCE_PHASE1L_SOURCE_REGISTRY.md)
+- [PhytoEvidence taxonomic resolution](docs/PHYTOEVIDENCE_PHASE1L_TAXONOMIC_RESOLUTION.md)
+- [PhytoEvidence occurrence evidence](docs/PHYTOEVIDENCE_PHASE1L_OCCURRENCE_EVIDENCE.md)
+- [PhytoEvidence integrated evidence view](docs/PHYTOEVIDENCE_PHASE1L_INTEGRATION.md)
+- [PhytoEvidence experimental bioactivity linkage](docs/PHYTOEVIDENCE_PHASE1L_BIOACTIVITY_LINKAGE.md)
+- [LC-MS/MS engine — Phase 1H](docs/LCMSMS_ENGINE_PHASE1H.md)
+- [LC-MS/MS validation — Phase 1I](docs/LCMSMS_VALIDATION_PHASE1I.md)
+- [LC-MS/MS alignment — Phase 1J](docs/LCMSMS_ALIGNMENT_PHASE1J.md)
+- [LC-MS/MS experimental qualification — Phase 1K](benchmarks/lcmsms/phase1k/README.md)
+- [Research workflow — Sahel Phase 1](docs/RESEARCH_WORKFLOW_SAHEL_PHASE1.md)
+- [Strategic architecture audit](docs/STRATEGIC_ARCHITECTURE_AUDIT_PHASE0.md)
+- [Release validation report](docs/RELEASE_VALIDATION_REPORT.md)
 
 ---
 
-## 📝 Licence
+## Scientific integrity and limitations
 
-Le dépôt est actuellement publié sous **Apache License 2.0** ; le texte de référence est le fichier [LICENSE](LICENSE). Les métadonnées d'archivage doivent reprendre exactement cette licence (`Apache-2.0`) et non une licence différente.
+N3XORA is research software. Its computed outputs are not, by themselves, experimental observations or clinical recommendations.
 
----
+- Genotypic antimicrobial-resistance markers do not replace phenotypic antimicrobial susceptibility testing.
+- Molecular docking scores are empirical computational estimates, not measured binding free energies.
+- Predicted structures must not be described as experimental structures.
+- HSA indicators are exploratory and are not validated mutation forecasts.
+- Botanical identity, compound occurrence, instrument signals and bioactivity are separate evidence domains.
+- Passing software tests demonstrates tested software behaviour, not experimental reproducibility or clinical efficacy.
 
-## Citation et archivage logiciel
+Any biological, pharmacological or clinical conclusion requires appropriate independent evidence and experimental validation.
 
-La release **`v2.0.0`** de N3XORA est archivée sur Zenodo.
+## Contributing
 
-- **DOI conceptuel (toutes les versions)** : [10.5281/zenodo.23950814](https://doi.org/10.5281/zenodo.23950814). Il identifie le projet dans son ensemble et renvoie vers la version la plus récente archivée.
-- **DOI de version (`v2.0.0`)** : [10.5281/zenodo.23950815](https://doi.org/10.5281/zenodo.23950815). Il identifie précisément l'archive correspondant à la release `v2.0.0`.
+Contributions are welcome when they preserve security, reproducibility and scientific honesty. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Bug fixes and changes to scientific workflows should include regression tests. CI must pass before merge, and the repository's review protocol applies.
 
-Le badge en haut du README utilise le DOI conceptuel. Pour une publication, un mémoire ou une analyse reproductible fondée sur cette version, privilégier le DOI de version et conserver également le SHA du commit utilisé.
+## License and citation
 
-Citation de la version publiée :
+N3XORA is distributed under the [Apache License 2.0](LICENSE).
 
-> Diarra, Ibrahima Mohamed (2026). *N3XORA v2.0.0 — Open-Source Bioinformatics & Computational Research Platform* [Logiciel]. Zenodo. https://doi.org/10.5281/zenodo.23950815
-
-Les métadonnées de citation machine-readable sont disponibles dans [`CITATION.cff`](CITATION.cff). Aucun ORCID n'est renseigné, car aucun identifiant n'a été fourni.
----
-
-### ⚠️ Avertissement Scientifique
-*Nexora est un outil de simulation à but éducatif et de recherche académique. Toute prédiction ou affinité calculée doit être validée de manière rigoureuse par des techniques expérimentales de laboratoire (in vitro / in vivo) avant toute utilisation médicale ou clinique.*
-
-
-## Sequence processing and traceability
-
-The interactive `POST /api/v1/analysis/sequence` endpoint processes up to **50,000 bases synchronously**. Larger inputs, or any request with `force_async=true`, are persisted and sent through the transactional outbox to the dedicated Celery `analysis` queue (one worker process slot). The general worker retains one slot for the other scientific queues; together with the separate LC-MS/MS worker, this keeps large sequence jobs from stacking on the same analysis worker on constrained development machines. Celery receives the analysis identifier rather than the full sequence payload. The source sequence, input manifest, task/outbox identifiers, result hash, and scientific provenance are available from `GET /api/v1/analysis/sequence/{analysis_id}/status`.
-
-Pairwise AfriBio-Core alignment is submitted through `POST /api/v1/scientific-workflows/sequence-alignment`; query/reference sequences are persisted and processed as an allow-listed asynchronous workflow before the output manifest is validated.
-
-## Research Workflow — Sahel (Phase 1)
-
-N3XORA-Sahel fournit un workflow traçable pour les études de variants de pathogènes d'intérêt régional. Le parcours scientifique va de la source/isolate au variant, à la cible protéique, à la provenance de structure, à la poche, au docking AutoDock Vina, à l'agrégation ASP complémentaire et à l'interprétation 3D. Les routes sont exposées sous `/api/v1/research/*`.
-
-### Cycle de vie Research unifié avec le moteur HFSM
-
-Depuis la fusion de la PR [#32](https://github.com/diarraibrahimamohamed-ops/nexora_v2/pull/32), chaque étude possède un run versionné `nexora.research-study-lifecycle@2.0.0`, de portée `research_study`. Le moteur HFSM partagé est l'autorité pour les transitions et le versionnement ; `ResearchStudy.status` reste une projection rétrocompatible pour les routes et consommateurs historiques.
-
-Le cycle humain est un workflow **state-only** : il ne crée aucune étape DAG et ne déclenche aucune tâche Celery. Les transitions métier sont :
-
-```text
-draft -> data_review -> analysis -> results_review -> completed
-                  \          blocked          /
-                   \------ resume -----------/
-                         cancel -> cancelled
-```
-
-Les validations `approve_data` et `complete_computational` exigent un administrateur actif distinct du propriétaire de l'étude. Les décisions humaines restent synchrones ; les calculs (par exemple le docking) conservent leur propre orchestration asynchrone et leur propre outbox.
-
-### Historique, idempotence et cohérence
-
-- Les nouvelles études créent leur run HFSM dans la même transaction que l'étude et son événement historique `created`.
-- Pour une étude antérieure au pont HFSM, le run est créé au premier accès ou à la première transition du workflow.
-- Les événements de `research_workflow_events` sont importés dans `scientific_workflow_events` avec leurs identifiants source, acteurs, actions, états, justifications, payloads et timestamps ; les lignes historiques ne sont ni réécrites ni supprimées.
-- Le manifeste d'entrée conserve les empreintes SHA-256 de l'objectif, de l'hypothèse et de l'historique source. Les transitions sont versionnées et les clés d'idempotence protègent les relectures.
-- L'endpoint générique `/api/v1/scientific-workflows/{run_id}/actions` refuse de modifier un run de cycle de vie Research : les transitions doivent passer par les routes Research afin de garder le run HFSM, la projection legacy et les deux journaux synchronisés.
-- Le pont ne nécessite pas de nouvelle migration SQL dédiée ; il réutilise les tables de workflows déjà présentes.
-
-Routes principales :
-- `GET /api/v1/research/studies/{study_id}/workflow` : état, compteurs, historique legacy et projection HFSM.
-- `POST /api/v1/research/studies/{study_id}/workflow/transitions` : transitions non réservées aux reviewers.
-- `POST /api/v1/research/studies/{study_id}/workflow/review-data` et `/review-results` : décisions des administrateurs indépendants.
-
-### Validation logicielle et limite actuelle
-
-La CI [#533](https://github.com/diarraibrahimamohamed-ops/nexora_v2/actions/runs/41807655079), exécutée sur le commit de la PR #32, est verte : **236 tests BioEvidence/Research**, **7 tests LC-MS/MS**, compilation Python, contrôles JavaScript, constructions des deux images Docker, validation Docker Compose et contrôles des migrations PostgreSQL.
-
-Cette réussite valide le comportement logiciel automatisé, pas encore la concurrence réelle du workflow sous PostgreSQL. Les tests API Research utilisent actuellement la fixture SQLite de [`backend/tests/conftest.py`](backend/tests/conftest.py). La CI exécute séparément plusieurs scripts de migration dans des conteneurs PostgreSQL 16, mais ne fait pas encore tourner l'ensemble du cycle API Research sur PostgreSQL avec plusieurs connexions concurrentes.
-
-### Gate opérationnel PostgreSQL — prochaine validation, non encore exécutée
-
-Le code et l'environnement requis existent déjà : Docker Compose fournit PostgreSQL 16, l'API démarre avec `DATABASE_URL` et applique `ensure_schema()`, qui initialise notamment les tables `scientific_workflow_runs`, `scientific_workflow_events` et leurs tables de tâches.
-
-La prochaine validation est donc **réalisable sans refonte d'architecture**, mais elle doit être ajoutée et réussie avant de considérer le cycle Research comme validé en conditions PostgreSQL :
-
-1. Démarrer une base PostgreSQL 16 vierge et une base de mise à niveau, puis vérifier l'initialisation complète du schéma et le démarrage réel de l'API.
-2. Exécuter les tests du cycle Research avec des sessions PostgreSQL indépendantes, et non avec la session SQLite partagée de la fixture actuelle.
-3. Sur une étude historique, lancer simultanément plusieurs premières lectures/transitions ; vérifier qu'il n'existe qu'un seul run HFSM et qu'un seul import par événement legacy, sans perte ni duplication.
-4. Soumettre deux transitions concurrentes à partir du même état ; vérifier qu'une seule décision est appliquée, que l'autre est rejetée proprement, et que `ResearchStudy.status`, le run HFSM et les deux journaux restent cohérents.
-5. Injecter un échec avant commit et confirmer le rollback atomique des écritures HFSM et legacy.
-
-Aucune validation de concurrence PostgreSQL ni aucun test de charge ne sont revendiqués à ce stade. Les scores de docking et les données d'essai ne deviennent pas des preuves biologiques par le seul fait que le workflow est terminé : les structures, résultats et preuves conservent leur provenance et leur niveau de validation.
-
-N3XORA v2 ajoute ainsi une couche d'orchestration scientifique dédiée aux études de variants de pathogènes d'intérêt régional, avec un premier cas d'usage paramétré autour de *Plasmodium falciparum* et du Mali/Sahel. Cette couche ne transforme pas automatiquement un variant en mutation causale, un déterminant moléculaire en phénotype, ni un score de docking en efficacité thérapeutique.
-
-## Research workflow — Phase 2
-
-N3XORA ajoute un pont déterministe **variant → protéine** : une substitution protéique explicitement vérifiée peut être appliquée à une cible WT pour produire une séquence variante traçable. Cette construction n'est ni une preuve de causalité ni une génération automatique de structure 3D.
-
-### Research Phase 4 — comparaison structurale WT/variant
-Le workflow de recherche peut comparer deux structures déjà validées (WT et variant) par correspondance de séquence, superposition Kabsch sur Cα, RMSD/déplacements, région locale autour du variant et comparaison descriptive de poches. Cette comparaison ne déduit ni résistance, ni affinité, ni efficacité thérapeutique.
-
-## AMRFinderPlus
-
-Configuration du binaire, initialisation de la base et contrôle de disponibilité : [AMRFINDERPLUS_SETUP.md](docs/AMRFINDERPLUS_SETUP.md).
+For citation metadata and the archived release record, see [CITATION.cff](CITATION.cff) and the [Zenodo record](https://doi.org/10.5281/zenodo.23950814).
