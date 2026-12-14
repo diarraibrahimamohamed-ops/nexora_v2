@@ -43,8 +43,12 @@ These are curated documentation assets. The application's runtime images remain 
 </p>
 <p align="center">
   <img src="docs/assets/screenshots/transcription-translation.png" alt="DNA transcription and protein translation output" width="48%">
-  <img src="docs/assets/screenshots/molecular-docking-3d.png" alt="Three-dimensional molecular docking poses and ligand visualization" width="48%">
+  <img src="docs/assets/screenshots/molecular-docking-3d.png" alt="Molecular docking results showing 20 ranked poses" width="48%">
 </p>
+<p align="center">
+  <img src="docs/assets/screenshots/docking-pose-3d.webp" alt="Three-dimensional visualization of a selected molecular docking pose" width="78%">
+</p>
+<p align="center"><sub>Selected docking pose — 35 positioned atoms.</sub></p>
 
 ---
 
