@@ -1,7 +1,4 @@
 <!-- Canonical N3XORA repository overview. Keep claims aligned with implementation and validation status. -->
-<p align="center">
-  <img src="docs/assets/nexora-logo.png" alt="N3XORA logo" width="132">
-</p>
 <h1 align="center">N3XORA v2</h1>
 <p align="center"><strong>An evidence-traceable bioinformatics and computational research platform.</strong></p>
 
