@@ -259,7 +259,7 @@ def test_observe_amr_cascade_and_summaries_keep_distinct_denominators(client, db
     ast_summary = payload["ast_by_organism_antibiotic_and_breakpoint"][0]
     assert ast_summary["n_valid_ast"] == 1
     assert ast_summary["resistant_fraction_R_only"] == 1.0
-    assert any("A_pre" in item for item in payload["interpretation_limits"])
+    assert any("exposition" in item.lower() for item in payload["interpretation_limits"])
 
 
 def test_episode_rejects_subject_keys_that_look_like_direct_identifiers(client):
