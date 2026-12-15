@@ -93,6 +93,7 @@ jobs:
           backend/tests/test_rna_structure_integration.py
           backend/tests/test_research_workflow_fsm.py
           backend/tests/test_research_workflow_fsm_api.py
+          backend/tests/test_research_observe_amr.py
           backend/tests/test_experimental_evidence.py
           backend/tests/test_experimental_analytics.py
           backend/tests/test_experimental_analytics_api.py
@@ -1029,6 +1030,24 @@ jobs:
       - name: Run PostgreSQL concurrency tests
         working-directory: backend
         run: pytest -q tests/test_research_postgres_gate.py
+
+      - name: Validate OBSERVE-AMR PostgreSQL migration
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends postgresql-client
+          psql "$NEXORA_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY);
+          CREATE TABLE IF NOT EXISTS research_studies (id SERIAL PRIMARY KEY);
+          SQL
+          psql "$NEXORA_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f infra/postgres/migrations/20261215_observe_amr_clinical_capture.sql
+          # The migration must be replayable without changing existing structures.
+          psql "$NEXORA_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f infra/postgres/migrations/20261215_observe_amr_clinical_capture.sql
+          test "$(psql "$NEXORA_TEST_DATABASE_URL" -Atc "SELECT COUNT(*) = 5 FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('research_clinical_episodes','research_care_events','research_antimicrobial_exposures','research_diagnostic_tests','research_ast_results')")" = "t"
+          test "$(psql "$NEXORA_TEST_DATABASE_URL" -Atc "SELECT COUNT(*) = 1 FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'uq_research_antimicrobial_exclusive_episode'")" = "1"
+          test "$(psql "$NEXORA_TEST_DATABASE_URL" -Atc "SELECT COUNT(*) = 5 FROM pg_constraint WHERE conname IN ('ck_research_clinical_episode_sex_category','ck_research_antimicrobial_unknown_source','ck_research_diagnostic_decision_reason_required','ck_research_diagnostic_specimen_failure_reason_required','ck_research_ast_interpretation')")" = "5"
+          echo "OBSERVE-AMR tables, named constraints, partial uniqueness and idempotent migration passed."
+
 
   lcmsms-engine-tests:
     runs-on: ubuntu-latest
