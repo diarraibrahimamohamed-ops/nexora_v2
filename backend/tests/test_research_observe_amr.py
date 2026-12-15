@@ -86,7 +86,7 @@ def test_observe_amr_profile_is_versioned_and_pilot_gated():
     profile = get_profile("observe_amr_sahel_v1")
     assert profile["version"] == "1.0.0"
     assert profile["status"] == "pilot_requires_governance_and_site_validation"
-    assert "diagnostic_test_and_specimen_process_capture" in profile["workflow"]
+    assert "diagnostic_decision_and_specimen_process_capture" in profile["workflow"]
     assert any("No national prevalence estimate" in item for item in profile["constraints"])
 
 
@@ -216,7 +216,7 @@ def test_observe_amr_cascade_and_summaries_keep_distinct_denominators(client, db
     no_test = client.post(
         f"/api/v1/research/studies/{study_id}/clinical-episodes",
         headers=headers,
-        json=_episode_payload("BCDEFGHJKLMNPQRST", "STUVWXYZ23456789", now - timedelta(hours=3)),
+        json=_episode_payload("BCDEFGHJKLMNPQRST", "STUVWXYZ2A4B6C8D", now - timedelta(hours=3)),
     )
     assert no_test.status_code == 201, no_test.text
     no_test_id = no_test.json()["episode"]["id"]
@@ -238,7 +238,7 @@ def test_observe_amr_cascade_and_summaries_keep_distinct_denominators(client, db
     third = client.post(
         f"/api/v1/research/studies/{study_id}/clinical-episodes",
         headers=headers,
-        json=_episode_payload("CDEFGHJKLMNPQRS2", "TUVWXYZ23456789A", now - timedelta(hours=2)),
+        json=_episode_payload("CDEFGHJKLMNPQRS2", "TUVWXYZ2A4B6C8D9", now - timedelta(hours=2)),
     )
     assert third.status_code == 201, third.text
 

@@ -1044,8 +1044,8 @@ jobs:
           # The migration must be replayable without changing existing structures.
           psql "$NEXORA_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f infra/postgres/migrations/20261215_observe_amr_clinical_capture.sql
           test "$(psql "$NEXORA_TEST_DATABASE_URL" -Atc "SELECT COUNT(*) = 5 FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('research_clinical_episodes','research_care_events','research_antimicrobial_exposures','research_diagnostic_tests','research_ast_results')")" = "t"
-          test "$(psql "$NEXORA_TEST_DATABASE_URL" -Atc "SELECT COUNT(*) = 1 FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'uq_research_antimicrobial_exclusive_episode'")" = "1"
-          test "$(psql "$NEXORA_TEST_DATABASE_URL" -Atc "SELECT COUNT(*) = 5 FROM pg_constraint WHERE conname IN ('ck_research_clinical_episode_sex_category','ck_research_antimicrobial_unknown_source','ck_research_diagnostic_decision_reason_required','ck_research_diagnostic_specimen_failure_reason_required','ck_research_ast_interpretation')")" = "5"
+          test "$(psql "$NEXORA_TEST_DATABASE_URL" -Atc "SELECT COUNT(*) = 1 FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'uq_research_antimicrobial_exclusive_episode'")" = "t"
+          test "$(psql "$NEXORA_TEST_DATABASE_URL" -Atc "SELECT COUNT(*) = 5 FROM pg_constraint WHERE conname IN ('ck_research_clinical_episode_sex_category','ck_research_antimicrobial_unknown_source','ck_research_diagnostic_decision_reason_required','ck_research_diagnostic_specimen_failure_reason_required','ck_research_ast_interpretation')")" = "t"
           echo "OBSERVE-AMR tables, named constraints, partial uniqueness and idempotent migration passed."
 
 
