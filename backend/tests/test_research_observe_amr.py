@@ -256,7 +256,7 @@ def test_observe_amr_cascade_and_summaries_keep_distinct_denominators(client, db
     assert payload["diagnostic_process"]["processed_cultures_with_interpretable_result"] == 1
     assert payload["diagnostic_process"]["positive_cultures"] == 1
     assert payload["diagnostic_process"]["culture_positivity_among_interpretable_cultures"] == 1.0
-    ast_summary = payload["ast_by_antibiotic_and_breakpoint"][0]
+    ast_summary = payload["ast_by_organism_antibiotic_and_breakpoint"][0]
     assert ast_summary["n_valid_ast"] == 1
     assert ast_summary["resistant_fraction_R_only"] == 1.0
     assert any("A_pre" in item for item in payload["interpretation_limits"])
