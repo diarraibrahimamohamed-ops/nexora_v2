@@ -35,3 +35,8 @@ __all__ = [
 
 from app.models.research import ResearchStudy, ResearchVariant, ResearchTarget, ResearchDockingRun, ResearchStructureJob, ResearchStructureComparison, ResearchDockingComparison
 from app.models.virtual_screening import ResearchScreeningRun, ResearchScreeningCompound
+
+from app.models.clinical_research import (
+    ResearchClinicalEpisode, ResearchCareEvent, ResearchAntimicrobialExposure,
+    ResearchDiagnosticTest, ResearchASTResult,
+)

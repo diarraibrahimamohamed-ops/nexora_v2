@@ -112,6 +112,73 @@
       ]
     },
     {
+      "id": "observe_amr_sahel_v1",
+      "version": "1.0.0",
+      "name": "OBSERVE-AMR — cascade clinique et observation diagnostique au Sahel",
+      "status": "pilot_requires_governance_and_site_validation",
+      "priority": 1,
+      "region_scope": [
+        "Mali",
+        "Sahel"
+      ],
+      "organism": "Bacterial infection syndromes; specify organism and syndrome per approved study",
+      "objective": "Décrire la cascade de soins, l'exposition antibiotique pré-hospitalière, la décision et la réalisation des examens microbiologiques, les résultats de culture/AST et les issues cliniques dans un ou deux sites maliens sélectionnés après audit.",
+      "workflow": [
+        "site_and_laboratory_feasibility_audit",
+        "ethics_and_data_protection_review",
+        "approved_syndrome_specific_protocol_and_DAG",
+        "retrospective_care_and_diagnostic_cascade_audit",
+        "prospective_pseudonymized_episode_capture",
+        "pre_admission_antimicrobial_exposure_measurement",
+        "diagnostic_decision_and_specimen_process_capture",
+        "culture_isolate_and_AST_capture",
+        "descriptive_denominator_aware_analysis",
+        "independent_evidence_review",
+        "go_no_go_feasibility_decision"
+      ],
+      "components": [
+        "Existing ResearchStudy and ResearchEvidence registry",
+        "Existing HFSM study lifecycle and independent review",
+        "Pseudonymized clinical episode and care-event records",
+        "Pre-admission antimicrobial exposure measurement",
+        "Diagnostic decision, specimen, result and communication records",
+        "AST interpretations linked to isolate, organism and breakpoint version",
+        "Descriptive site- and syndrome-specific cascade summaries"
+      ],
+      "required_evidence": [
+        "independently accepted ethics approval or documented authorized waiver",
+        "independently accepted data protection and pseudonymization plan",
+        "independently accepted clinical protocol, target syndrome, eligibility and outcome definitions",
+        "independently accepted site capacity audit for each recruiting site",
+        "independently accepted site authorization for each recruiting site",
+        "documented laboratory SOP, quality-control procedures and susceptibility standard/version",
+        "source type and certainty for pre-admission antibiotic exposure"
+      ],
+      "constraints": [
+        "No direct patient identifiers are stored in OBSERVE-AMR capture tables; use study-specific pseudonymized keys.",
+        "Patient-level capture is blocked until study approval and site-specific governance evidence are independently accepted.",
+        "Unknown pre-admission exposure is never recoded as no exposure.",
+        "Reported unverified exposure is distinguished from documented exposure.",
+        "A culture result among tested episodes is not population prevalence.",
+        "Untested, not-ordered, ordered-not-collected, rejected, processed, invalid and inconclusive states remain distinct.",
+        "A missing diagnostic decision record is not automatically coded as not tested.",
+        "AST categories and resistance summaries remain stratified by organism, antibiotic and breakpoint standard/version.",
+        "No national prevalence estimate or causal treatment effect is produced by the initial pilot profile.",
+        "M8 1/5/10/20 percent coverage scenarios are sensitivity scenarios, not universal statistical thresholds.",
+        "One Health source attribution is deferred until paired multisectoral sampling and suitable genomic evidence exist."
+      ],
+      "source_references": [
+        {
+          "name": "OBSERVE-AMR proposal supplied for this integration",
+          "type": "user-provided project document"
+        },
+        {
+          "name": "WHO GLASS",
+          "url": "https://www.who.int/initiatives/glass"
+        }
+      ]
+    },
+    {
       "id": "viral_genotyping_v1",
       "version": "0.1.0",
       "name": "Génotypage viral — profil préparatoire",
