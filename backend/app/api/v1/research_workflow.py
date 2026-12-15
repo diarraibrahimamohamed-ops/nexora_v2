@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.docking import DockingJob, JobStatus
 from app.models.evidence import ResearchEvidence
+from app.models.clinical_research import ResearchClinicalEpisode
 from app.models.research import (
     ResearchDockingComparison, ResearchDockingRun, ResearchStudy,
     ResearchStructureComparison, ResearchTarget, ResearchVariant,
@@ -189,21 +190,66 @@ def _result_counts(db: Session, study_id: int) -> dict:
     }
 
 
+def _is_observe_amr_study(study: ResearchStudy) -> bool:
+    profile = (study.metadata_json or {}).get("research_profile") or {}
+    return profile.get("id") == "observe_amr_sahel_v1"
+
+
+def _observe_amr_accepted_evidence(db: Session, study_id: int, evidence_kind: str):
+    return db.query(ResearchEvidence).join(
+        User,
+        ResearchEvidence.reviewed_by == User.id,
+    ).filter(
+        ResearchEvidence.study_id == study_id,
+        ResearchEvidence.object_type == "study",
+        ResearchEvidence.evidence_kind == evidence_kind,
+        ResearchEvidence.review_status == "accepted",
+        ResearchEvidence.reviewed_by.isnot(None),
+        ResearchEvidence.created_by != User.id,
+        User.is_admin.is_(True),
+        User.status == UserStatus.active,
+    )
+
+
+def _observe_amr_sites_with_accepted_evidence(db: Session, study_id: int, evidence_kind: str) -> set[str]:
+    rows = _observe_amr_accepted_evidence(db, study_id, evidence_kind).with_entities(
+        ResearchEvidence.object_id
+    ).filter(ResearchEvidence.object_id.isnot(None)).all()
+    return {str(object_id) for (object_id,) in rows}
+
+
 def _readiness(db: Session, study: ResearchStudy, action: str) -> list[str]:
     blockers: list[str] = []
+    observe_amr = _is_observe_amr_study(study)
     if action == "submit_for_review":
         if not (study.objective or "").strip():
             blockers.append("Définir un objectif scientifique.")
         if not (study.hypothesis or "").strip():
             blockers.append("Définir une hypothèse explicite et vérifiable.")
     elif action == "approve_data":
-        variants = db.query(ResearchVariant).filter(ResearchVariant.study_id == study.id).count()
-        targets = db.query(ResearchTarget).filter(ResearchTarget.study_id == study.id).count()
-        if not variants and not targets:
-            blockers.append("Ajouter au moins un variant ou une cible à l'étude.")
-        for target in db.query(ResearchTarget).filter(ResearchTarget.study_id == study.id).all():
-            if not (target.protein_sequence or "").strip():
-                blockers.append(f"La cible #{target.id} ne possède pas de séquence protéique.")
+        if observe_amr:
+            required_items = (
+                ("ethics_approval", "autorisation éthique ou dérogation documentée"),
+                ("data_protection_plan", "plan de protection et pseudonymisation"),
+                ("approved_clinical_protocol", "protocole clinique approuvé"),
+            )
+            for evidence_kind, label in required_items:
+                if not _observe_amr_accepted_evidence(db, study.id, evidence_kind).filter(
+                    ResearchEvidence.object_id.is_(None)
+                ).first():
+                    blockers.append(f"Preuve indépendante acceptée manquante : {label}.")
+            capacity_sites = _observe_amr_sites_with_accepted_evidence(db, study.id, "site_capacity_audit")
+            authorized_sites = _observe_amr_sites_with_accepted_evidence(db, study.id, "site_authorization")
+            if not capacity_sites.intersection(authorized_sites):
+                blockers.append("Aucun site ne possède simultanément un audit de capacité et une autorisation indépendamment acceptés.")
+        else:
+            variants = db.query(ResearchVariant).filter(ResearchVariant.study_id == study.id).count()
+            targets = db.query(ResearchTarget).filter(ResearchTarget.study_id == study.id).count()
+            if not variants and not targets:
+                blockers.append("Ajouter au moins un variant ou une cible à l'étude.")
+            for target in db.query(ResearchTarget).filter(ResearchTarget.study_id == study.id).all():
+                if not (target.protein_sequence or "").strip():
+                    blockers.append(f"La cible #{target.id} ne possède pas de séquence protéique.")
         pending_claims = db.query(ResearchEvidence).filter(
             ResearchEvidence.study_id == study.id,
             ResearchEvidence.evidence_status.in_(("documented_association", "experimentally_validated")),
@@ -214,13 +260,29 @@ def _readiness(db: Session, study: ResearchStudy, action: str) -> list[str]:
                 f"{pending_claims} revendication(s) documentée(s)/expérimentale(s) attend(ent) une revue indépendante acceptée."
             )
     elif action == "submit_results":
-        counts = _result_counts(db, study.id)
-        if counts["computational_outputs"] == 0:
-            blockers.append("Aucun résultat computationnel terminé ou comparaison calculée n'est disponible.")
+        if observe_amr:
+            eligible_episodes = db.query(ResearchClinicalEpisode).filter(
+                ResearchClinicalEpisode.study_id == study.id,
+                ResearchClinicalEpisode.eligibility_status == "eligible",
+            ).count()
+            if eligible_episodes == 0:
+                blockers.append("Aucun épisode clinique éligible n'est enregistré pour l'analyse descriptive OBSERVE-AMR.")
+        else:
+            counts = _result_counts(db, study.id)
+            if counts["computational_outputs"] == 0:
+                blockers.append("Aucun résultat computationnel terminé ou comparaison calculée n'est disponible.")
     elif action == "complete_computational":
-        counts = _result_counts(db, study.id)
-        if counts["computational_outputs"] == 0:
-            blockers.append("Impossible de clôturer une étude sans résultat computationnel vérifiable.")
+        if observe_amr:
+            eligible_episodes = db.query(ResearchClinicalEpisode).filter(
+                ResearchClinicalEpisode.study_id == study.id,
+                ResearchClinicalEpisode.eligibility_status == "eligible",
+            ).count()
+            if eligible_episodes == 0:
+                blockers.append("Impossible de clôturer une étude OBSERVE-AMR sans épisodes cliniques éligibles.")
+        else:
+            counts = _result_counts(db, study.id)
+            if counts["computational_outputs"] == 0:
+                blockers.append("Impossible de clôturer une étude sans résultat computationnel vérifiable.")
         pending_claims = db.query(ResearchEvidence).filter(
             ResearchEvidence.study_id == study.id,
             ResearchEvidence.evidence_status.in_(("documented_association", "experimentally_validated")),

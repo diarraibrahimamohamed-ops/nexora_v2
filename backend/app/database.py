@@ -168,6 +168,10 @@ def ensure_schema() -> None:
         LcmsFeature, LcmsFeatureObservation, LcmsMs2Spectrum, LcmsCompoundAnnotation,
     )
     from app.models.phytochemistry import PhytochemicalOccurrenceEvidence, TaxonResolution
+    from app.models.clinical_research import (
+        ResearchClinicalEpisode, ResearchCareEvent, ResearchAntimicrobialExposure,
+        ResearchDiagnosticTest, ResearchASTResult,
+    )
     lcms_tables = [
         BotanicalSpecimen.__table__, PlantMaterialSample.__table__,
         ExtractionBatch.__table__, PlantFraction.__table__,
@@ -177,6 +181,9 @@ def ensure_schema() -> None:
         LcmsFeature.__table__, LcmsFeatureObservation.__table__,
         LcmsMs2Spectrum.__table__, LcmsCompoundAnnotation.__table__,
         TaxonResolution.__table__, PhytochemicalOccurrenceEvidence.__table__,
+        ResearchClinicalEpisode.__table__, ResearchCareEvent.__table__,
+        ResearchAntimicrobialExposure.__table__, ResearchDiagnosticTest.__table__,
+        ResearchASTResult.__table__,
     ]
     try:
         Base.metadata.create_all(bind=engine, tables=lcms_tables, checkfirst=True)

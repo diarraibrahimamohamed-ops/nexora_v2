@@ -108,6 +108,10 @@ python tools/lcmsms_dataset_inventory.py MTBLS13040
 
 Research workflows use explicit state transitions, auditable events and reproducible computational inputs. Human review steps remain distinct from computational tasks. Workflow records preserve references, parameters, hashes and execution metadata where supported.
 
+### OBSERVE-AMR clinical observation profile
+
+The versioned `observe_amr_sahel_v1` profile reuses the existing ResearchStudy, HFSM and independent Evidence Registry to capture pseudonymized clinical episodes, care-pathway events, pre-admission antimicrobial exposure, diagnostic decisions, specimen handling, culture results and phenotypic AST. Patient-level capture is gated by independently reviewed ethics, data-protection, clinical-protocol and site-capacity/authorization evidence. The initial profile is a feasibility and descriptive pilot; it does not claim national AMR prevalence or causal treatment effects. See [OBSERVE-AMR integration and validation boundaries](docs/research/OBSERVE-AMR.md).
+
 ---
 
 ## Architecture
