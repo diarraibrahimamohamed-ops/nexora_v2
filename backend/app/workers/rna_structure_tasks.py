@@ -1,4 +1,4 @@
-"""Celery task for RNA-FM secondary-structure prediction."""
+"""Celery task for local RNA secondary-structure prediction (ViennaRNA)."""
 from pathlib import Path
 
 from app.config import settings
@@ -30,9 +30,17 @@ def predict_rna_secondary_structure_task(self, job_id: int) -> dict:
 
         output_dir = Path(settings.TEMP_DIR) / "rna_secondary" / ("job_" + str(job.id))
         output_dir.mkdir(parents=True, exist_ok=True)
-        from app.core.protein.tamarind_runner import build_tamarind_secondary_structure
-        path, error, metadata = build_tamarind_secondary_structure(
-            job.sequence, str(output_dir), tamarind_api_key=settings.TAMARIND_API_KEY or None
+        from app.core.rna.vienna_runner import build_vienna_secondary_structure
+        path, error, metadata = build_vienna_secondary_structure(
+            job.sequence,
+            str(output_dir),
+            mode="auto",
+            temperature_c=settings.VIENNA_TEMPERATURE_C,
+            local_span_nt=settings.VIENNA_LOCAL_SPAN,
+            global_max_nt=settings.VIENNA_GLOBAL_MAX_NT,
+            timeout_seconds=float(settings.VIENNA_TIMEOUT_SECONDS),
+            rnafold_bin=settings.VIENNA_RNAFOLD_BIN,
+            rnalfold_bin=settings.VIENNA_RNALFOLD_BIN,
         )
         job.metadata_json = metadata or {}
         if error or not path:

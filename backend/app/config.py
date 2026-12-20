@@ -40,6 +40,15 @@ class Settings(BaseSettings):
     ENABLE_DEPRECATED_NVIDIA_ESMFOLD: bool = False
     TAMARIND_API_KEY: str = ""
 
+    # Local RNA secondary structure (ViennaRNA). No API key, no network access:
+    # the binaries are installed in the backend image and called as subprocesses.
+    VIENNA_RNAFOLD_BIN: str = "RNAfold"
+    VIENNA_RNALFOLD_BIN: str = "RNALfold"
+    VIENNA_GLOBAL_MAX_NT: int = Field(default=800, ge=60, le=5000)
+    VIENNA_LOCAL_SPAN: int = Field(default=150, ge=20, le=5000)
+    VIENNA_TEMPERATURE_C: float = Field(default=37.0, ge=0.0, le=70.0)
+    VIENNA_TIMEOUT_SECONDS: int = Field(default=120, ge=5, le=1800)
+
     # African natural-products catalogue / external identity services
     ANPDB_BASE_URL: str = "https://phabidb.vm.uni-freiburg.de"
     AFRICAN_LIBS_DIR: str = "/storage/african_libs"

@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.core.rna.vienna_runner import engine_available
 from app.database import get_db
 from app.models.docking import DockingJob, JobStatus
 from app.models.hsa import HSAJob
@@ -120,7 +121,7 @@ _QSA_COMPAT_DEFINITION = WorkflowDefinition(
 _RNA_STRUCTURE_DEFINITION = WorkflowDefinition(
     key="nexora.rna-secondary-structure",
     version="1.0.0",
-    description="RNA-FM secondary-structure prediction followed by persisted artifact integrity validation.",
+    description="Local ViennaRNA secondary-structure prediction followed by persisted artifact integrity validation.",
     requires_quality_review=False,
     steps=(
         WorkflowStepDefinition(
@@ -720,11 +721,11 @@ def start_rna_secondary_structure_workflow(
     sequence = re.sub(r"\s+", "", body.sequence.upper())
     if len(sequence) < 4 or len(sequence) > 10_000 or set(sequence) - set("ACGUT"):
         raise HTTPException(422, "Séquence ARN invalide : 4 à 10 000 bases A/C/G/U/T requises.")
-    api_key = (settings.TAMARIND_API_KEY or "").strip().lower()
-    if not api_key or api_key.startswith("your_") or api_key in {
-        "changeme", "change-me", "change_me_in_production",
-    }:
-        raise HTTPException(503, "TAMARIND_API_KEY n'est pas configurée.")
+    if not engine_available(settings.VIENNA_RNAFOLD_BIN):
+        raise HTTPException(
+            503,
+            "Moteur local ViennaRNA indisponible : RNAfold est requis. Aucune clé API ni connexion réseau n'est utilisée.",
+        )
 
     job = RnaStructureJob(
         user_id=user.id,
@@ -745,7 +746,7 @@ def start_rna_secondary_structure_workflow(
             owner_user_id=user.id,
             scope_type="rna_structure_job",
             scope_id=job.id,
-            context={"rna_structure_job_id": job.id, "engine": "Tamarind RNA-FM"},
+            context={"rna_structure_job_id": job.id, "engine": "ViennaRNA (local)"},
             input_manifest={
                 "sequence_length": len(sequence),
                 "sequence_sha256": hashlib.sha256(sequence.encode("ascii")).hexdigest(),

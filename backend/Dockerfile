@@ -2,8 +2,10 @@ FROM python:3.12-slim
 ARG INSTALL_COLABFOLD=false
 ARG INSTALL_AMRFINDERPLUS=true
 ARG AMRFINDERPLUS_VERSION=4.2.7
+# ViennaRNA provides RNAfold/RNALfold for local RNA secondary-structure
+# prediction: no API key, no network access at run time.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        wget curl build-essential libboost-all-dev \
+        wget curl build-essential libboost-all-dev vienna-rna \
     && rm -rf /var/lib/apt/lists/*
 RUN wget -q https://github.com/ccsb-scripps/AutoDock-Vina/releases/download/v1.2.5/vina_1.2.5_linux_x86_64 \
         -O /usr/local/bin/vina && chmod +x /usr/local/bin/vina

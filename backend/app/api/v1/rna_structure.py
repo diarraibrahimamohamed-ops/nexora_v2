@@ -1,4 +1,4 @@
-"""Authenticated API for RNA secondary-structure predictions through Tamarind RNA-FM."""
+"""Authenticated API for local RNA secondary-structure predictions (ViennaRNA)."""
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.core.rna.vienna_runner import engine_available
 from app.database import get_db
 from app.models.rna_structure_job import RnaStructureJob
 from app.models.user import User
@@ -39,9 +40,11 @@ def submit(
     sequence = "".join(body.sequence.split()).upper()
     if len(sequence) < 4 or len(sequence) > 10000 or set(sequence) - set("ACGUT"):
         raise HTTPException(status_code=422, detail="Séquence invalide : 4 à 10 000 bases A/C/G/U/T requises.")
-    key = (settings.TAMARIND_API_KEY or "").strip().lower()
-    if not key or key.startswith("your_") or key in {"changeme", "change-me", "change_me_in_production"}:
-        raise HTTPException(status_code=503, detail="TAMARIND_API_KEY n'est pas configurée.")
+    if not engine_available(settings.VIENNA_RNAFOLD_BIN):
+        raise HTTPException(
+            status_code=503,
+            detail="Moteur local ViennaRNA indisponible : RNAfold est requis. Aucune clé API ni connexion réseau n'est utilisée.",
+        )
 
     job = RnaStructureJob(
         user_id=user.id, sequence=sequence, status="pending", progress=0, metadata_json={}
