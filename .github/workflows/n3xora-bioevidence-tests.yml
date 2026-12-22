@@ -64,6 +64,12 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
 
+      - name: Install ViennaRNA for local RNA secondary-structure tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends vienna-rna
+          RNAfold --version
+
       - name: Install backend requirements
         run: python -m pip install --upgrade pip && pip install -r backend/requirements.txt
 
@@ -91,6 +97,7 @@ jobs:
           backend/tests/test_virtual_screening_phase7.py
           backend/tests/test_amrfinder_integration.py
           backend/tests/test_rna_structure_integration.py
+          backend/tests/test_vienna_runner.py
           backend/tests/test_research_workflow_fsm.py
           backend/tests/test_research_workflow_fsm_api.py
           backend/tests/test_experimental_evidence.py

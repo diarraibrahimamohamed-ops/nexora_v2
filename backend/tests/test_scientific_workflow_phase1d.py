@@ -131,17 +131,23 @@ def test_hsa_workflow_rejects_non_nucleotide_sequence(client):
     assert response.status_code == 422
 
 
-def test_rna_workflow_submission_is_idempotent_and_requires_provider_key(client, db, monkeypatch):
+def test_rna_workflow_submission_is_idempotent_and_needs_no_api_key(client, db, monkeypatch):
+    """The RNA workflow now runs a local ViennaRNA binary: no provider key is read."""
     headers = _auth_headers(client, "phase1d_rna_user", "phase1d-rna@nexora.test")
     body = {"sequence": "ACGUACGUACGU"}
-    missing = client.post(
+
+    # A missing local engine fails closed with an explicit message.
+    monkeypatch.setattr("app.api.v1.scientific_workflows.engine_available_for_length", lambda *_a, **_k: False)
+    unavailable = client.post(
         "/api/v1/scientific-workflows/rna-secondary-structure",
         headers=headers,
         json=body,
     )
-    assert missing.status_code == 503
+    assert unavailable.status_code == 503
 
-    monkeypatch.setattr(settings, "TAMARIND_API_KEY", "phase1d-test-key")
+    # With the engine present, no TAMARIND_API_KEY is required.
+    monkeypatch.setattr("app.api.v1.scientific_workflows.engine_available_for_length", lambda *_a, **_k: True)
+    monkeypatch.setattr(settings, "TAMARIND_API_KEY", "")
     first = client.post(
         "/api/v1/scientific-workflows/rna-secondary-structure",
         headers={**headers, "Idempotency-Key": "phase1d-rna-key"},

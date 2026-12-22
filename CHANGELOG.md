@@ -4,6 +4,17 @@ Entries describe repository changes and do not imply experimental or clinical va
 
 ## Unreleased
 
+### Changed
+- RNA secondary-structure prediction now runs locally through ViennaRNA
+  (`RNAfold` for sequences up to 800 nt, `RNALfold` with a 150 nt window above
+  that) instead of calling Tamarind RNA-FM. No API key and no network access are
+  used; the backend image installs `vienna-rna` and the submission endpoint
+  fails closed with a 503 if the binary is missing.
+- Each RNA job stores a replayable JSON artifact: engine and version, mode,
+  temperature, local span, input SHA-256, dot-bracket structure, MFE, and in
+  global mode the ensemble free energy, centroid structure and ensemble
+  diversity. See `docs/RNA_SECONDARY_STRUCTURE.md`.
+
 ### Documentation and developer experience
 - Replace the mixed-language repository overview with an English README covering platform scope, architecture, setup and scientific limitations.
 - Add named documentation assets while preserving frontend runtime assets and legacy release-manifest paths.
