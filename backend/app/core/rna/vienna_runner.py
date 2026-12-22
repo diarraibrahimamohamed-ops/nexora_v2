@@ -82,8 +82,31 @@ def select_mode(sequence_length: int, requested_mode: str = "auto",
 
 
 def engine_available(rnafold_bin: str = "RNAfold") -> bool:
-    """True when the global folding binary is on the PATH of this process."""
+    """True when the given folding binary is on the PATH of this process."""
     return shutil.which(rnafold_bin) is not None
+
+
+def engine_binary_for_length(
+    sequence_length: int,
+    rnafold_bin: str = "RNAfold",
+    rnalfold_bin: str = "RNALfold",
+    global_max_nt: int = GLOBAL_MODE_MAX_NT,
+) -> str:
+    """Return the binary that the normalizer will run for this sequence length."""
+    if select_mode(sequence_length, "auto", global_max_nt) == "rnafold":
+        return rnafold_bin
+    return rnalfold_bin
+
+
+def engine_available_for_length(
+    sequence_length: int,
+    rnafold_bin: str = "RNAfold",
+    rnalfold_bin: str = "RNALfold",
+    global_max_nt: int = GLOBAL_MODE_MAX_NT,
+) -> bool:
+    """True when the binary the selected mode needs is on the PATH."""
+    binary = engine_binary_for_length(sequence_length, rnafold_bin, rnalfold_bin, global_max_nt)
+    return shutil.which(binary) is not None
 
 
 def engine_version(rnafold_bin: str = "RNAfold", timeout_seconds: float = 10.0) -> Optional[str]:
@@ -96,7 +119,7 @@ def engine_version(rnafold_bin: str = "RNAfold", timeout_seconds: float = 10.0) 
     except (OSError, subprocess.SubprocessError):
         return None
     output = (completed.stdout or "") + (completed.stderr or "")
-    match = re.search(r"RNAfold\s+(\d+(?:\.\d+)*)", output)
+    match = re.search(r"(?:RNAfold|RNALfold)\s+(\d+(?:\.\d+)*)", output)
     return match.group(1) if match else None
 
 
@@ -160,6 +183,10 @@ def parse_rnalfold_report(stdout: str) -> Dict[str, Any]:
                 "energy_kcal_per_mol": float(local_match.group(2)),
                 "start_position": int(local_match.group(3)),
             })
+    if not lines:
+        # A valid sequence with no locally stable pair (e.g. poly-A) can yield an
+        # empty report; that is a reason to record no structure, not a failure.
+        return {"local_structures": []}
     if not local and whole_mfe is None:
         raise ViennaEngineError("Sortie RNALfold inattendue : aucune structure locale exploitable.")
     result: Dict[str, Any] = {"local_structures": local}
@@ -173,7 +200,8 @@ def parse_rnalfold_report(stdout: str) -> Dict[str, Any]:
 
 
 def _run_local_engine(binary: str, args: List[str], stdin_text: str,
-                      timeout_seconds: float) -> Tuple[Optional[str], Optional[str]]:
+                      timeout_seconds: float,
+                      cwd: Optional[str] = None) -> Tuple[Optional[str], Optional[str]]:
     if shutil.which(binary) is None:
         return None, (
             f"Moteur local ViennaRNA indisponible : {Path(binary).name} est introuvable. "
@@ -184,6 +212,7 @@ def _run_local_engine(binary: str, args: List[str], stdin_text: str,
             [binary, *args],
             input=stdin_text, capture_output=True, text=True,
             timeout=timeout_seconds, check=False,
+            cwd=cwd,
         )
     except subprocess.TimeoutExpired:
         return None, f"Délai dépassé ({int(timeout_seconds)} s) pendant l'exécution de {Path(binary).name}."
@@ -195,11 +224,12 @@ def _run_local_engine(binary: str, args: List[str], stdin_text: str,
     return completed.stdout, None
 
 
-def _preview(result: Dict[str, Any], mode: str, version: Optional[str]) -> str:
+def _preview(result: Dict[str, Any], mode: str, version: Optional[str],
+             sequence_length: int) -> str:
     lines = [
         f"Moteur : ViennaRNA {'RNAfold' if mode == 'rnafold' else 'RNALfold'}"
         + (f" {version}" if version else "") + " (local, hors ligne)",
-        f"Longueur : {len(result.get('sequence', ''))} nucléotides",
+        f"Longueur : {sequence_length} nucléotides",
     ]
     if mode == "rnafold":
         lines.append(f"Structure MFE : {result.get('structure', '')}")
@@ -258,8 +288,10 @@ def build_vienna_secondary_structure(
     with tempfile.TemporaryDirectory(dir=workdir, prefix="vienna_") as sandbox:
         if selected_mode == "rnafold":
             binary = rnafold_bin
-            args = ["-p", "--noPS", "--temp", f"{temperature:.1f}"]
-            stdout, error = _run_local_engine(binary, args, sequence + "\n", timeout_seconds)
+            args = ["-p", "--noPS", "--noDP", "--temp", f"{temperature:.1f}"]
+            stdout, error = _run_local_engine(
+                binary, args, sequence + "\n", timeout_seconds, cwd=sandbox
+            )
             if error:
                 return None, error, {}
             try:
@@ -269,7 +301,9 @@ def build_vienna_secondary_structure(
         else:
             binary = rnalfold_bin
             args = ["-L", str(span), "--temp", f"{temperature:.1f}"]
-            stdout, error = _run_local_engine(binary, args, sequence + "\n", timeout_seconds)
+            stdout, error = _run_local_engine(
+                binary, args, sequence + "\n", timeout_seconds, cwd=sandbox
+            )
             if error:
                 return None, error, {}
             try:
@@ -323,7 +357,7 @@ def build_vienna_secondary_structure(
         "artifact_filename": artifact_path.name,
         "artifact_format": "json",
         "artifact_sha256": hashlib.sha256(artifact_path.read_bytes()).hexdigest(),
-        "preview": _preview(parsed, selected_mode, version),
+        "preview": _preview(parsed, selected_mode, version, len(sequence)),
         "interpretation_scope": INTERPRETATION_SCOPE,
         "network_required": False,
         "api_key_required": False,

@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.core.rna.vienna_runner import engine_available
+from app.core.rna.vienna_runner import engine_binary_for_length, engine_available_for_length
 from app.database import get_db
 from app.models.rna_structure_job import RnaStructureJob
 from app.models.user import User
@@ -40,10 +40,21 @@ def submit(
     sequence = "".join(body.sequence.split()).upper()
     if len(sequence) < 4 or len(sequence) > 10000 or set(sequence) - set("ACGUT"):
         raise HTTPException(status_code=422, detail="Séquence invalide : 4 à 10 000 bases A/C/G/U/T requises.")
-    if not engine_available(settings.VIENNA_RNAFOLD_BIN):
+    if not engine_available_for_length(
+        len(sequence),
+        settings.VIENNA_RNAFOLD_BIN,
+        settings.VIENNA_RNALFOLD_BIN,
+        settings.VIENNA_GLOBAL_MAX_NT,
+    ):
+        required_binary = engine_binary_for_length(
+            len(sequence),
+            settings.VIENNA_RNAFOLD_BIN,
+            settings.VIENNA_RNALFOLD_BIN,
+            settings.VIENNA_GLOBAL_MAX_NT,
+        )
         raise HTTPException(
             status_code=503,
-            detail="Moteur local ViennaRNA indisponible : RNAfold est requis. Aucune clé API ni connexion réseau n'est utilisée.",
+            detail=f"Moteur local ViennaRNA indisponible : {required_binary} est requis. Aucune clé API ni connexion réseau n'est utilisée.",
         )
 
     job = RnaStructureJob(

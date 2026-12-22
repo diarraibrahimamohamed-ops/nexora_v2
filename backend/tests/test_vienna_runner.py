@@ -8,6 +8,9 @@ import pytest
 from app.core.rna.vienna_runner import (
     ARTIFACT_FILENAME,
     engine_available,
+    engine_available_for_length,
+    engine_binary_for_length,
+    engine_version,
     normalize_sequence,
     parse_rnafold_report,
     parse_rnalfold_report,
@@ -85,6 +88,39 @@ def test_unexpected_engine_output_is_reported_not_swallowed():
         parse_rnalfold_report("nothing usable here")
 
 
+def test_rnalfold_empty_report_means_no_local_structure():
+    # A valid sequence without any stable local pair yields no structure line.
+    parsed = parse_rnalfold_report("")
+    assert parsed == {"local_structures": []}
+
+
+def test_engine_preflight_follows_the_selected_binary():
+    # Short inputs need RNAfold, long inputs need RNALfold; a missing binary
+    # must be detected for the one the mode will actually run.
+    assert engine_binary_for_length(120) == "RNAfold"
+    assert engine_binary_for_length(900) == "RNALfold"
+    assert engine_available_for_length(120, "/nonexistent/RNAfold", "/nonexistent/RNALfold") is False
+    assert engine_available_for_length(900, "/nonexistent/RNAfold", "/nonexistent/RNALfold") is False
+
+
+def test_engine_version_flag_is_read_from_either_binary_name():
+    class Completed:
+        def __init__(self, text):
+            self.stdout = text
+            self.stderr = ""
+
+    import app.core.rna.vienna_runner as runner
+
+    original_run = runner.subprocess.run
+    try:
+        runner.subprocess.run = lambda *a, **k: Completed("RNALfold 2.5.1\n")
+        assert engine_version("RNALfold") == "2.5.1"
+        runner.subprocess.run = lambda *a, **k: Completed("RNAfold 2.6.4\n")
+        assert engine_version("RNAfold") == "2.6.4"
+    finally:
+        runner.subprocess.run = original_run
+
+
 def test_missing_binary_returns_a_clear_error(tmp_path):
     path, error, metadata = build_vienna_secondary_structure(
         "ACGUACGUACGU", str(tmp_path), rnafold_bin="/nonexistent/RNAfold"
@@ -133,5 +169,7 @@ def test_long_sequence_uses_local_folding_window(tmp_path):
     assert error is None
     artifact = json.loads(Path(path).read_text(encoding="utf-8"))
     assert artifact["engine"]["mode"] == "rnalfold"
+    assert artifact["engine"]["version"]
     assert artifact["parameters"]["local_span_nt"] == 150
     assert metadata["local_structure_count"] >= 1
+    assert f"Longueur : {len(sequence)} nucléotides" in metadata["preview"]

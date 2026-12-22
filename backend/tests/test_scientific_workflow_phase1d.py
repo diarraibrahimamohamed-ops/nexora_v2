@@ -137,7 +137,7 @@ def test_rna_workflow_submission_is_idempotent_and_needs_no_api_key(client, db, 
     body = {"sequence": "ACGUACGUACGU"}
 
     # A missing local engine fails closed with an explicit message.
-    monkeypatch.setattr("app.api.v1.scientific_workflows.engine_available", lambda *_a, **_k: False)
+    monkeypatch.setattr("app.api.v1.scientific_workflows.engine_available_for_length", lambda *_a, **_k: False)
     unavailable = client.post(
         "/api/v1/scientific-workflows/rna-secondary-structure",
         headers=headers,
@@ -146,7 +146,7 @@ def test_rna_workflow_submission_is_idempotent_and_needs_no_api_key(client, db, 
     assert unavailable.status_code == 503
 
     # With the engine present, no TAMARIND_API_KEY is required.
-    monkeypatch.setattr("app.api.v1.scientific_workflows.engine_available", lambda *_a, **_k: True)
+    monkeypatch.setattr("app.api.v1.scientific_workflows.engine_available_for_length", lambda *_a, **_k: True)
     monkeypatch.setattr(settings, "TAMARIND_API_KEY", "")
     first = client.post(
         "/api/v1/scientific-workflows/rna-secondary-structure",

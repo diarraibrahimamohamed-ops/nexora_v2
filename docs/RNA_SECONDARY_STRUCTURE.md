@@ -8,7 +8,7 @@ RNA-FM call on the Tamarind Bio provider for this workflow.
 
 | Sequence length | Binary | Mode |
 |---|---|---|
-| ≤ `VIENNA_GLOBAL_MAX_NT` (default 800 nt) | `RNAfold -p --noPS` | global folding |
+| ≤ `VIENNA_GLOBAL_MAX_NT` (default 800 nt) | `RNAfold -p --noPS --noDP` | global folding |
 | > `VIENNA_GLOBAL_MAX_NT` | `RNALfold -L <span>` | local folding windows |
 
 `RNALfold` keeps memory in O(n + L²) for a window of length L
@@ -17,7 +17,9 @@ tractable; the mode can be forced through the `mode` argument of
 `build_vienna_secondary_structure()`.
 
 The sequence is passed on standard input, never on the command line. `T` is
-normalised to `U` before folding and the normalisation is recorded.
+normalised to `U` before folding and the normalisation is recorded. Both
+binaries run inside a per-job temporary directory, and `--noDP` suppresses the
+dot-plot file so no shared file is written in the worker's working directory.
 
 ## What is stored
 
@@ -48,8 +50,12 @@ artifact SHA-256 so the report can be checked against the file.
 | `VIENNA_TEMPERATURE_C` | `37.0` | folding temperature recorded in the artifact |
 | `VIENNA_TIMEOUT_SECONDS` | `120` | subprocess timeout |
 
-When `RNAfold` is absent, the submission endpoint answers `503` with an explicit
-message: the workflow fails closed rather than falling back to a remote service.
+When the binary selected for the sequence length is absent, the submission
+endpoint answers `503` with an explicit message naming it: the workflow fails
+closed rather than falling back to a remote service.
+
+Debian ships `vienna-rna` in its `non-free` component (the ViennaRNA licence is
+not DFSG-free), so the backend image enables that component to install it.
 
 ## Scientific limits
 

@@ -80,7 +80,7 @@ def test_hsa_submit_uses_transactional_outbox(client, db):
 
 
 def test_rna_structure_submit_uses_transactional_outbox(client, db, monkeypatch):
-    monkeypatch.setattr("app.api.v1.rna_structure.engine_available", lambda *_args, **_kwargs: True)
+    monkeypatch.setattr("app.api.v1.rna_structure.engine_available_for_length", lambda *_args, **_kwargs: True)
     headers = _authenticated_headers(client, "outbox_rna_user", "outbox-rna@nexora.test")
     response = client.post("/api/v1/rna-structure/submit", headers=headers, json={
         "sequence": "ACGUACGU",
